@@ -63,6 +63,14 @@ button { cursor: pointer; }
 .meta .t { font-family: var(--serif); font-size: 1.02rem; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .meta .s { color: var(--ink2); font-size: .86rem; margin-top: 3px; }
 .meta .w { color: var(--muted); font-size: .78rem; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badges { display: inline-flex; gap: 4px; vertical-align: 1px; margin-left: 6px; }
+.badge { display: inline-flex; align-items: center; gap: 3px; font-size: .68rem; font-weight: 700; line-height: 1; padding: 3px 6px 3px 5px; border-radius: 10px; letter-spacing: .02em; white-space: nowrap; }
+.badge svg { width: 12px; height: 12px; flex: none; }
+.badge.signed { background: #f3e2df; color: #8a2f28; }
+.badge.first { background: #f5ead0; color: #7a5a14; }
+.d-head .badges { margin: 8px 0 0; display: flex; }
+.d-head .badge { font-size: .78rem; padding: 4px 9px 4px 7px; }
+.d-head .badge svg { width: 14px; height: 14px; }
 .tag { display: inline-block; background: #e9e0cb; color: #5a4a2e; font-size: .7rem; padding: 1px 7px; border-radius: 10px; margin-right: 4px; text-transform: uppercase; letter-spacing: .04em; }
 .price { font-variant-numeric: tabular-nums; font-size: .9rem; color: var(--green2); font-weight: 600; white-space: nowrap; }
 .empty { grid-column: 1/-1; text-align: center; color: var(--muted); padding: 48px 16px; }
@@ -326,6 +334,8 @@ const FIELDS = [
   { k: 'year', label: 'Year', sec: 'basic', half: true, ph: 'e.g. 1799, c.1750, 1830s' },
   { k: 'category', label: 'Category', sec: 'basic', half: true, list: true },
   { k: 'isbn', label: 'ISBN', sec: 'basic', isbn: true },
+  { k: 'signed', label: 'Signed / inscribed', sec: 'basic', half: true, type: 'check' },
+  { k: 'first_edition', label: 'First edition', sec: 'basic', half: true, type: 'check' },
   { k: 'date_acquired', label: 'Date acquired', sec: 'acq', half: true, type: 'date' },
   { k: 'price', label: 'Price paid', sec: 'acq', half: true, type: 'number' },
   { k: 'where', label: 'Where acquired', sec: 'acq', list: true, ph: 'Dealer, auction house, eBay seller…' },
@@ -339,7 +349,6 @@ const FIELDS = [
   { k: 'language', label: 'Language', sec: 'pub', half: true, list: true },
   { k: 'pages', label: 'Pages / collation', sec: 'pub', half: true },
   { k: 'condition', label: 'Condition', sec: 'cond', half: true, type: 'select', opts: ['', 'Fine', 'Near Fine', 'Very Good', 'Good', 'Fair', 'Poor'] },
-  { k: 'signed', label: 'Signed or inscribed', sec: 'cond', half: true, type: 'check' },
   { k: 'description', label: 'Description', sec: 'cond', type: 'textarea', rows: 5, ph: 'Dealer / auction description' },
   { k: 'provenance', label: 'Provenance & annotations', sec: 'cond', type: 'textarea', rows: 2, ph: 'Bookplates, ownership signatures, notes…' },
   { k: 'refs', label: 'References', sec: 'cond', type: 'textarea', rows: 2, ph: 'Bibliographic references' },
@@ -564,6 +573,14 @@ const yearNum = y => { const m = String(y ?? '').match(/\d{3,4}/); return m ? +m
 const SPINES = ['#6b2e2a', '#2c5040', '#2d3f5c', '#6a4a22', '#4a3557', '#3e4a2a', '#5b3a29'];
 const spine = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return SPINES[h % SPINES.length]; };
 const firstImage = b => (b.images && b.images[0]) || b.cover_url || '';
+const ICON_PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICON_STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
+function badges(b, full) {
+  const out = [];
+  if (b.signed) out.push(`<span class="badge signed" title="Signed / inscribed">${ICON_PEN}${full ? 'Signed / inscribed' : 'Signed'}</span>`);
+  if (b.first_edition) out.push(`<span class="badge first" title="First edition">${ICON_STAR}${full ? 'First edition' : '1st ed.'}</span>`);
+  return out.length ? `<span class="badges">${out.join('')}</span>` : '';
+}
 const cleanISBN = s => String(s || '').toUpperCase().replace(/[^0-9X]/g, '');
 
 /* ---------- rendering ---------- */
@@ -572,7 +589,8 @@ let thumbObserver;
 
 function haystack(b) {
   return norm([b.title, b.author, b.year, b.category, b.publisher, b.place, b.edition, b.binding, b.where, b.description,
-    b.comments, b.provenance, b.refs, b.location, b.language, b.isbn, cleanISBN(b.isbn)].join(' '));
+    b.comments, b.provenance, b.refs, b.location, b.language, b.isbn, cleanISBN(b.isbn),
+    b.signed ? 'signed' : '', b.first_edition ? 'first edition 1st' : ''].join(' '));
 }
 
 function filtered() {
@@ -642,7 +660,7 @@ function render() {
       <div class="thumb" style="background:${spine(b.category || b.title)}" ${img ? `data-img="${esc(img)}"` : ''}><span class="ph">${esc((b.category || b.title || '?').trim()[0] || '?')}</span></div>
       <div class="meta">
         <div class="t">${esc(b.title || 'Untitled')}</div>
-        ${sub ? `<div class="s">${esc(sub)}</div>` : ''}
+        ${sub || badges(b) ? `<div class="s">${esc(sub)}${badges(b)}</div>` : ''}
         <div class="w">${b.category ? `<span class="tag">${esc(b.category)}</span>` : ''}${esc([b.where, fmtDate(b.date_acquired)].filter(Boolean).join(' · '))}</div>
       </div>
       <div class="price">${money(b.price)}</div>
@@ -671,7 +689,7 @@ function openView(id) {
   if (!b) return;
   state.viewing = id;
   const imgs = [...(b.images || []), ...(b.cover_url && !(b.images || []).length ? [b.cover_url] : [])];
-  const rows = FIELDS.filter(f => !['title', 'author', 'year'].includes(f.k)).map(f => {
+  const rows = FIELDS.filter(f => !['title', 'author', 'year', 'signed', 'first_edition'].includes(f.k)).map(f => {
     let v = b[f.k];
     if (v === undefined || v === null || v === '' || v === false) return '';
     if (MONEY.has(f.k)) v = money(v);
@@ -683,6 +701,7 @@ function openView(id) {
     <div class="d-head"><div>
       <div class="t">${esc(b.title || 'Untitled')}</div>
       <div class="s">${esc([b.author, b.year].filter(Boolean).join(' · '))}</div>
+      ${badges(b, true)}
     </div></div>
     ${imgs.length ? `<div class="gallery">${imgs.map((p, i) => `<button data-i="${i}" aria-label="View photo ${i + 1}"><img data-src="${esc(p)}" alt=""></button>`).join('')}</div>` : ''}
     <dl class="kv">${rows}</dl>
