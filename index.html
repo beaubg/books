@@ -194,11 +194,11 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   </div>
   <select id="f-cat" aria-label="Category"><option value="">All categories</option></select>
   <select id="f-sort" aria-label="Sort">
-    <option value="acq_desc">Recently acquired</option>
+    <option value="author" selected>Author A–Z</option>
     <option value="title">Title A–Z</option>
-    <option value="author">Author A–Z</option>
-    <option value="year_asc">Oldest first</option>
-    <option value="year_desc">Newest first</option>
+    <option value="year_asc">Year published, oldest first</option>
+    <option value="year_desc">Year published, newest first</option>
+    <option value="acq_desc">Recently acquired</option>
     <option value="price_desc">Price, high–low</option>
   </select>
 </div>
@@ -558,6 +558,8 @@ function fmtDate(d) {
   const t = new Date(d + 'T12:00:00');
   return isNaN(t) ? d : t.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
+// Library-style title sorting: ignore case, accents, punctuation and a leading article.
+const sortTitle = t => norm(t).replace(/^[^a-z0-9]+/, '').replace(/^((the|a|an|le|la|les) +|l')/, '').replace(/^[^a-z0-9]+/, '');
 const yearNum = y => { const m = String(y ?? '').match(/\d{3,4}/); return m ? +m[0] : null; };
 const SPINES = ['#6b2e2a', '#2c5040', '#2d3f5c', '#6a4a22', '#4a3557', '#3e4a2a', '#5b3a29'];
 const spine = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return SPINES[h % SPINES.length]; };
@@ -586,12 +588,17 @@ function filtered() {
     return terms.every(t => h.includes(t));
   });
   const sort = $('#f-sort').value;
+  // Books missing the sort field go last; ties fall back to author, then title.
+  const missingLast = (x, y) => (x == null) - (y == null);
+  const byTitle = (a, b) => missingLast(a.title || null, b.title || null) || sortTitle(a.title).localeCompare(sortTitle(b.title));
+  const byAuthor = (a, b) => missingLast(a.author || null, b.author || null) || norm(a.author).localeCompare(norm(b.author));
+  const yA = b => yearNum(b.year);
   const by = {
+    author: (a, b) => byAuthor(a, b) || ((yA(a) ?? 9999) - (yA(b) ?? 9999)) || byTitle(a, b),
+    title: (a, b) => byTitle(a, b) || byAuthor(a, b),
+    year_asc: (a, b) => missingLast(yA(a), yA(b)) || (yA(a) - yA(b)) || byAuthor(a, b) || byTitle(a, b),
+    year_desc: (a, b) => missingLast(yA(a), yA(b)) || (yA(b) - yA(a)) || byAuthor(a, b) || byTitle(a, b),
     acq_desc: (a, b) => (b.date_acquired || '').localeCompare(a.date_acquired || '') || (b.created || '').localeCompare(a.created || ''),
-    title: (a, b) => norm(a.title).localeCompare(norm(b.title)),
-    author: (a, b) => (!a.author - !b.author) || norm(a.author).localeCompare(norm(b.author)) || (yearNum(a.year) ?? 9999) - (yearNum(b.year) ?? 9999),
-    year_asc: (a, b) => (yearNum(a.year) ?? 9999) - (yearNum(b.year) ?? 9999),
-    year_desc: (a, b) => (yearNum(b.year) ?? -1) - (yearNum(a.year) ?? -1),
     price_desc: (a, b) => (b.price ?? -1) - (a.price ?? -1),
   }[sort];
   return out.sort(by);
@@ -1102,7 +1109,7 @@ function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTi
 
 $('#q').addEventListener('input', debounce(render, 120));
 $('#f-cat').onchange = render;
-$('#f-sort').onchange = () => { localStorage.setItem('books.sort', $('#f-sort').value); render(); };
+$('#f-sort').onchange = () => { localStorage.setItem('books.sort2', $('#f-sort').value); render(); };
 $('#fab').onclick = () => openEdit();
 $('#btn-settings').onclick = () => openSettings(false);
 $('#btn-refresh').onclick = () => refresh();
@@ -1115,7 +1122,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- start ---------- */
 (function start() {
-  const s = localStorage.getItem('books.sort'); if (s) $('#f-sort').value = s;
+  const s = localStorage.getItem('books.sort2'); if (s && $(`#f-sort option[value="${s}"]`)) $('#f-sort').value = s;
   if (!cfg.mode) { render(); openSettings(true); return; }
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
