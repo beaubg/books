@@ -31,7 +31,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 
 /* header */
-#top { background: var(--green); color: #efe7d4; padding: calc(env(safe-area-inset-top) + 12px) 20px 12px; display: flex; align-items: center; gap: 16px; }
+#top { background: var(--green); color: #efe7d4; padding: calc(env(safe-area-inset-top) + 12px) 20px 12px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+#switch { display: flex; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 3px; gap: 2px; margin-left: auto; }
+#switch button { border: 0; background: none; color: #efe7d4; font-weight: 600; font-size: .88rem; padding: 6px 16px; border-radius: 7px; opacity: .8; }
+#switch button[aria-pressed="true"] { background: var(--gold); color: var(--green); opacity: 1; }
+#switch + #top-actions { margin-left: 0; }
 #brand h1 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 1.35rem; letter-spacing: .01em; }
 #stats { font-size: .78rem; opacity: .8; margin-top: 2px; font-variant-numeric: tabular-nums; }
 #stats b { color: var(--gold2); font-weight: 600; }
@@ -52,6 +56,10 @@ button { cursor: pointer; }
 .search-wrap.has-text #q-clear { display: inline-flex; }
 #scan-search { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: none; padding: 6px 8px; color: var(--green2); }
 .chips { display: flex; gap: 6px; }
+.chips:empty { display: none; }
+#filters { display: flex; gap: 8px; flex-wrap: wrap; }
+#f-toggle { display: none; }
+#f-toggle.on { background: #e5ede7; color: var(--green); border-color: #b9cbbf; }
 .chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line2); background: var(--surface2); color: var(--muted); border-radius: 18px; padding: 8px 12px; font-size: .82rem; font-weight: 600; white-space: nowrap; }
 .chip svg { width: 13px; height: 13px; }
 .chip.signed[aria-pressed="true"] { background: #f3e2df; color: #8a2f28; border-color: #d9b3ad; }
@@ -117,7 +125,15 @@ dialog::backdrop { background: rgba(25,20,10,.5); }
   #list { padding: 6px 8px 110px; grid-template-columns: minmax(0, 1fr); }
   #count { padding: 8px 14px 0; }
   #sync { display: none; }
+  #switch { order: 3; width: 100%; margin-left: 0; }
+  #switch button { flex: 1; }
+  #controls.many-filters #f-toggle { display: inline-flex; }
+  #controls.many-filters #filters { display: none; }
+  #controls.many-filters.show-filters #filters { display: flex; width: 100%; order: 5; }
+  #controls.many-filters.show-filters #filters select { flex: 1 1 45%; max-width: none; min-width: 0; }
 }
+body.wide-thumbs .thumb { flex-basis: 96px; height: 72px; }
+dl.kv dd a { color: var(--green2); }
 
 /* detail */
 .d-head { display: flex; gap: 16px; align-items: flex-start; }
@@ -186,7 +202,10 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* lightbox */
 #dlg-img { background: #111; width: 100vw; max-width: 100vw; height: 100%; max-height: 100%; border-radius: 0; }
 #dlg-img img { max-width: 100%; max-height: 100%; object-fit: contain; margin: auto; display: block; }
-#dlg-img .lb { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#dlg-img .lb { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; cursor: zoom-in; }
+#dlg-img .lb.zoomed { cursor: grab; }
+#lb-img { transform-origin: center; will-change: transform; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; pointer-events: none; }
+#dlg-img .lbhint { text-align: center; color: #999; font-size: .75rem; padding: 6px 0 calc(8px + env(safe-area-inset-bottom)); }
 #dlg-img .lbbar { display: flex; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; color: #ddd; }
 #dlg-img .lbbar button { background: rgba(255,255,255,.12); border: 0; color: #fff; border-radius: 8px; padding: 8px 14px; font-size: 1rem; }
 
@@ -204,6 +223,10 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
     <h1>Book Collection</h1>
     <div id="stats">&nbsp;</div>
   </div>
+  <div id="switch" role="group" aria-label="Collection">
+    <button type="button" data-c="books" aria-pressed="true">Books</button>
+    <button type="button" data-c="maps" aria-pressed="false">Maps</button>
+  </div>
   <div id="top-actions">
     <span id="sync"></span>
     <button class="icon-btn" id="btn-refresh" title="Refresh" aria-label="Refresh">↻</button>
@@ -219,19 +242,10 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
     </button>
   </div>
-  <select id="f-cat" aria-label="Category"><option value="">All categories</option></select>
-  <select id="f-sort" aria-label="Sort">
-    <option value="author" selected>Author A–Z</option>
-    <option value="title">Title A–Z</option>
-    <option value="year_asc">Year published, oldest first</option>
-    <option value="year_desc">Year published, newest first</option>
-    <option value="acq_desc">Recently acquired</option>
-    <option value="price_desc">Price, high–low</option>
-  </select>
-  <div class="chips" role="group" aria-label="Show only">
-    <button type="button" class="chip signed" id="f-signed" aria-pressed="false" title="Show only signed / inscribed books">Signed</button>
-    <button type="button" class="chip first" id="f-first" aria-pressed="false" title="Show only first editions">1st ed.</button>
-  </div>
+  <button type="button" class="chip" id="f-toggle">Filters</button>
+  <div id="filters"></div>
+  <select id="f-sort" aria-label="Sort"></select>
+  <div class="chips" id="chips" role="group" aria-label="Show only"></div>
 </div>
 <div id="count"></div>
 <main id="list"></main>
@@ -242,7 +256,7 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 <!-- detail -->
 <dialog id="dlg-view">
-  <div class="dh"><h2>Book</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="dh"><h2 id="view-title">Book</h2><button class="x" data-close aria-label="Close">×</button></div>
   <div class="db" id="view-body"></div>
   <div class="df">
     <button class="btn danger small" id="view-del">Delete</button>
@@ -269,25 +283,24 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   <div class="dh"><h2>Settings</h2><button class="x" data-close aria-label="Close">×</button></div>
   <div class="db">
     <div class="modes">
-      <label><input type="radio" name="mode" value="github"><span><b>GitHub sync</b><small>Your books live in a private GitHub repository. Use it from any device.</small></span></label>
+      <label><input type="radio" name="mode" value="github"><span><b>GitHub sync</b><small>Your collections live in private GitHub repositories. Use them from any device.</small></span></label>
       <label><input type="radio" name="mode" value="local"><span><b>This device only</b><small>Try it out with no setup. Data stays in this browser.</small></span></label>
     </div>
     <div id="gh-fields">
       <div class="help">
-        One-time setup on each device: create a token that can access only your books data repository.
+        One-time setup on each device: create a token that can access only your collection data repositories.
         <ol>
           <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Settings → Fine-grained tokens → Generate new token</a>.</li>
-          <li>Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick your data repository.</li>
+          <li>Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick your data repositories (for example books-data and maps-data).</li>
           <li>Under <b>Permissions → Repository permissions</b>, set <b>Contents</b> to <b>Read and write</b>.</li>
           <li>Generate the token and paste it below. It is stored only on this device.</li>
         </ol>
       </div>
       <div class="grid" style="padding:0">
         <div class="f half"><label for="s-owner">GitHub username</label><input id="s-owner" autocapitalize="off" spellcheck="false"></div>
-        <div class="f half"><label for="s-repo">Data repository</label><input id="s-repo" autocapitalize="off" spellcheck="false" placeholder="books-data"></div>
-        <div class="f"><label for="s-token">Access token</label><input id="s-token" type="password" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></div>
         <div class="f half"><label for="s-branch">Branch</label><input id="s-branch" autocapitalize="off" spellcheck="false" placeholder="main"></div>
-        <div class="f half"><label for="s-path">Data file</label><input id="s-path" autocapitalize="off" spellcheck="false" placeholder="books.json"></div>
+        <div class="f"><label for="s-token">Access token</label><input id="s-token" type="password" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></div>
+        <div id="s-repos" style="display:contents"></div>
       </div>
     </div>
     <div class="grid" style="padding:12px 0 0">
@@ -320,6 +333,7 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 <dialog id="dlg-img">
   <div class="lbbar"><button id="lb-prev">‹</button><span id="lb-n"></span><button id="lb-next">›</button><button data-close>Close</button></div>
   <div class="lb"><img id="lb-img" alt=""></div>
+  <div class="lbhint">Pinch, scroll or double-tap to zoom · drag to move</div>
 </dialog>
 
 <div id="toast"></div>
@@ -327,71 +341,124 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 <script>
 'use strict';
 /* ============================================================
-   Book Collection: single-page app.
-   Data: one JSON file in a (private) GitHub repo, read and written
-   with the GitHub contents API. Photos go to images/ and thumbs/
-   in the same repo. "This device only" mode keeps everything in
-   the browser instead.
+   Collections: single-page app for Books, Maps (and more later).
+   Each collection is one JSON file in its own private GitHub repo,
+   read and written with the GitHub contents API. Photos go to
+   images/ and thumbs/ in the same repo. "This device only" mode
+   keeps everything in the browser instead.
+   To add a collection: add an entry to COLLECTIONS below.
    ============================================================ */
 
 const $  = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const norm = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const today = () => new Date().toISOString().slice(0, 10);
-const newId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-const CFG_KEY = 'books.cfg', CACHE_KEY = 'books.cache', LOCAL_KEY = 'books.local', IMG_CACHE = 'book-images-v1';
+const CFG_KEY = 'books.cfg', IMG_CACHE = 'book-images-v1';
 
-/* ---------- field definitions (drive the form, detail view and CSV) ---------- */
-const SECTIONS = [
-  ['basic', 'Book'],
-  ['acq', 'Acquisition'],
-  ['pub', 'Publication details'],
-  ['cond', 'Condition & notes'],
-  ['personal', 'Shelf & reading'],
-];
-const FIELDS = [
-  { k: 'title', label: 'Title', sec: 'basic', type: 'textarea', rows: 2 },
-  { k: 'author', label: 'Author', sec: 'basic', list: true, ph: 'Surname, First' },
-  { k: 'year', label: 'Year', sec: 'basic', half: true, ph: 'e.g. 1799, c.1750, 1830s' },
-  { k: 'category', label: 'Category', sec: 'basic', half: true, list: true },
-  { k: 'isbn', label: 'ISBN', sec: 'basic', isbn: true },
-  { k: 'signed', label: 'Signed / inscribed', sec: 'basic', half: true, type: 'check' },
-  { k: 'first_edition', label: 'First edition', sec: 'basic', half: true, type: 'check' },
+const ICON_PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICON_STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
+
+/* ---------- collections: fields drive the form, detail view, filters and CSV ---------- */
+const ACQ_FIELDS = [
   { k: 'date_acquired', label: 'Date acquired', sec: 'acq', half: true, type: 'date' },
   { k: 'price', label: 'Price paid', sec: 'acq', half: true, type: 'number' },
   { k: 'where', label: 'Where acquired', sec: 'acq', list: true, ph: 'Dealer, auction house, eBay seller…' },
-  { k: 'approx_value', label: 'Approx. value', sec: 'acq', half: true, type: 'number' },
-  { k: 'publisher', label: 'Publisher / printer', sec: 'pub', list: true },
-  { k: 'place', label: 'Place published', sec: 'pub', half: true, list: true },
-  { k: 'edition', label: 'Edition', sec: 'pub', half: true, ph: '1st, 2nd rev. ed…' },
-  { k: 'volumes', label: 'Volumes', sec: 'pub', half: true, ph: 'e.g. 13 (of 18)' },
-  { k: 'format', label: 'Format / size', sec: 'pub', half: true, list: true, opts: ['Folio', '4to', '8vo', '12mo', '16mo', 'Hardcover', 'Paperback'] },
-  { k: 'binding', label: 'Binding', sec: 'pub', list: true, ph: 'Contemporary calf, cloth, vellum…' },
-  { k: 'language', label: 'Language', sec: 'pub', half: true, list: true },
-  { k: 'pages', label: 'Pages / collation', sec: 'pub', half: true },
-  { k: 'condition', label: 'Condition', sec: 'cond', half: true, type: 'select', opts: ['', 'Fine', 'Near Fine', 'Very Good', 'Good', 'Fair', 'Poor'] },
-  { k: 'description', label: 'Description', sec: 'cond', type: 'textarea', rows: 5, ph: 'Dealer / auction description' },
-  { k: 'provenance', label: 'Provenance & annotations', sec: 'cond', type: 'textarea', rows: 2, ph: 'Bookplates, ownership signatures, notes…' },
-  { k: 'refs', label: 'References', sec: 'cond', type: 'textarea', rows: 2, ph: 'Bibliographic references' },
-  { k: 'comments', label: 'Comments', sec: 'cond', type: 'textarea', rows: 3 },
-  { k: 'location', label: 'Shelf / location', sec: 'personal', half: true, list: true },
-  { k: 'read_status', label: 'Reading status', sec: 'personal', half: true, type: 'select', opts: ['', 'Unread', 'Reading', 'Read', 'Reference'] },
 ];
-const MONEY = new Set(['price', 'approx_value']);
+const COLLECTIONS = {
+  books: {
+    key: 'books', label: 'Books', title: 'Book Collection', one: 'book', many: 'books',
+    idPrefix: 'b', listKey: 'books', repo: 'books-data', path: 'books.json',
+    localKey: 'books.local', cacheKey: 'books.cache', sortKey: 'books.sort2',
+    creator: 'author', tagField: 'category', spineField: 'category',
+    searchHint: 'Search title, author, ISBN, notes…',
+    isbn: true, photoMax: 1800,
+    sections: [['basic', 'Book'], ['acq', 'Acquisition'], ['pub', 'Publication details'], ['cond', 'Condition & notes'], ['personal', 'Shelf & reading']],
+    fields: [
+      { k: 'title', label: 'Title', sec: 'basic', type: 'textarea', rows: 2 },
+      { k: 'author', label: 'Author', sec: 'basic', list: true, ph: 'Surname, First' },
+      { k: 'year', label: 'Year', sec: 'basic', half: true, ph: 'e.g. 1799, c.1750, 1830s' },
+      { k: 'category', label: 'Category', sec: 'basic', half: true, list: true },
+      { k: 'isbn', label: 'ISBN', sec: 'basic', isbn: true },
+      { k: 'signed', label: 'Signed / inscribed', sec: 'basic', half: true, type: 'check' },
+      { k: 'first_edition', label: 'First edition', sec: 'basic', half: true, type: 'check' },
+      ...ACQ_FIELDS,
+      { k: 'approx_value', label: 'Approx. value', sec: 'acq', half: true, type: 'number' },
+      { k: 'publisher', label: 'Publisher / printer', sec: 'pub', list: true },
+      { k: 'place', label: 'Place published', sec: 'pub', half: true, list: true },
+      { k: 'edition', label: 'Edition', sec: 'pub', half: true, ph: '1st, 2nd rev. ed…' },
+      { k: 'volumes', label: 'Volumes', sec: 'pub', half: true, ph: 'e.g. 13 (of 18)' },
+      { k: 'format', label: 'Format / size', sec: 'pub', half: true, list: true, opts: ['Folio', '4to', '8vo', '12mo', '16mo', 'Hardcover', 'Paperback'] },
+      { k: 'binding', label: 'Binding', sec: 'pub', list: true, ph: 'Contemporary calf, cloth, vellum…' },
+      { k: 'language', label: 'Language', sec: 'pub', half: true, list: true },
+      { k: 'pages', label: 'Pages / collation', sec: 'pub', half: true },
+      { k: 'condition', label: 'Condition', sec: 'cond', half: true, type: 'select', opts: ['', 'Fine', 'Near Fine', 'Very Good', 'Good', 'Fair', 'Poor'] },
+      { k: 'description', label: 'Description', sec: 'cond', type: 'textarea', rows: 5, ph: 'Dealer / auction description' },
+      { k: 'provenance', label: 'Provenance & annotations', sec: 'cond', type: 'textarea', rows: 2, ph: 'Bookplates, ownership signatures, notes…' },
+      { k: 'refs', label: 'References', sec: 'cond', type: 'textarea', rows: 2, ph: 'Bibliographic references' },
+      { k: 'comments', label: 'Comments', sec: 'cond', type: 'textarea', rows: 3 },
+      { k: 'location', label: 'Shelf / location', sec: 'personal', half: true, list: true },
+      { k: 'read_status', label: 'Reading status', sec: 'personal', half: true, type: 'select', opts: ['', 'Unread', 'Reading', 'Read', 'Reference'] },
+    ],
+    filters: [{ k: 'category', all: 'All categories' }],
+    chips: [
+      { k: 'signed', label: 'Signed', full: 'Signed / inscribed', icon: ICON_PEN, cls: 'signed' },
+      { k: 'first_edition', label: '1st ed.', full: 'First edition', icon: ICON_STAR, cls: 'first' },
+    ],
+    sorts: [['creator', 'Author A–Z'], ['title', 'Title A–Z'], ['year_asc', 'Year published, oldest first'], ['year_desc', 'Year published, newest first'], ['acq_desc', 'Recently acquired'], ['price_desc', 'Price, high–low']],
+    money: ['price', 'approx_value'],
+  },
+  maps: {
+    key: 'maps', label: 'Maps', title: 'Map Collection', one: 'map', many: 'maps',
+    idPrefix: 'm', listKey: 'maps', repo: 'maps-data', path: 'maps.json',
+    localKey: 'maps.local', cacheKey: 'maps.cache', sortKey: 'maps.sort',
+    creator: 'mapmaker', tagField: 'region', spineField: 'mapmaker',
+    searchHint: 'Search mapmaker, region, title, notes…',
+    isbn: false, photoMax: 2500, wideThumb: true,
+    sections: [['basic', 'Map'], ['acq', 'Acquisition'], ['notes', 'Notes & references']],
+    fields: [
+      { k: 'title', label: 'Title', sec: 'basic', type: 'textarea', rows: 2 },
+      { k: 'mapmaker', label: 'Mapmaker', sec: 'basic', list: true, ph: 'Surname, Initial' },
+      { k: 'publisher', label: 'Publisher', sec: 'basic', list: true },
+      { k: 'year', label: 'Year', sec: 'basic', half: true, ph: 'e.g. 1645, 1600s' },
+      { k: 'region', label: 'Region(s)', sec: 'basic', half: true, list: true },
+      { k: 'verso', label: 'Verso text', sec: 'basic', half: true, list: true, opts: ['Blank', 'None', 'Dutch', 'English', 'French', 'German', 'Italian', 'Latin', 'Spanish'] },
+      ...ACQ_FIELDS,
+      { k: 'approx_value', label: 'Approx. value', sec: 'acq', type: 'textarea', rows: 2, ph: 'e.g. $245 at raremaps.com' },
+      { k: 'comments', label: 'Comments', sec: 'notes', type: 'textarea', rows: 4 },
+      { k: 'refs', label: 'References', sec: 'notes', type: 'textarea', rows: 2, ph: 'Links or bibliographic references' },
+    ],
+    filters: [{ k: 'mapmaker', all: 'All mapmakers' }, { k: 'publisher', all: 'All publishers' }, { k: 'region', all: 'All regions' }, { k: 'verso', all: 'All verso text' }],
+    chips: [],
+    sorts: [['creator', 'Mapmaker A–Z'], ['title', 'Title A–Z'], ['year_asc', 'Year, oldest first'], ['year_desc', 'Year, newest first'], ['field:region', 'Region A–Z'], ['field:publisher', 'Publisher A–Z'], ['acq_desc', 'Recently acquired'], ['price_desc', 'Price, high–low']],
+    money: ['price'],
+  },
+};
 
 /* ---------- config ---------- */
+function defaultCfg() { return { mode: '', owner: '', branch: 'main', token: '', currency: '$', repos: {} }; }
 function loadCfg() {
-  try { return Object.assign(defaultCfg(), JSON.parse(localStorage.getItem(CFG_KEY) || 'null')); }
-  catch { return defaultCfg(); }
+  let c;
+  try { c = Object.assign(defaultCfg(), JSON.parse(localStorage.getItem(CFG_KEY) || 'null')); }
+  catch { c = defaultCfg(); }
+  c.repos = c.repos || {};
+  if (c.repo && !c.repos.books) c.repos.books = c.repo;   // settings saved before Maps existed
+  delete c.repo; delete c.path;
+  return c;
 }
-function defaultCfg() { return { mode: '', owner: '', repo: 'books-data', branch: 'main', path: 'books.json', token: '', currency: '$' }; }
 function saveCfg() { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
 let cfg = loadCfg();
 
-const state = { db: null, sha: null, lastSync: 0, viewing: null, form: null };
-const emptyDB = () => ({ name: 'Book Collection', last_updated: today(), total_records: 0, books: [] });
+let C = COLLECTIONS[localStorage.getItem('collection')] || COLLECTIONS.books;
+const stores = {};
+const S = (c = C) => stores[c.key] || (stores[c.key] = { db: null, sha: null, lastSync: 0, error: '' });
+const items = (c = C) => S(c).db?.[c.listKey] || [];
+const state = { viewing: null, form: null, busy: 0 };
+const repoOf = (c = C) => cfg.repos[c.key] || c.repo;
+const emptyDB = c => ({ name: c.title, last_updated: today(), total_records: 0, [c.listKey]: [] });
+const newId = c => c.idPrefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const cfgKey = (c = C) => cfg.mode === 'github' ? `gh:${cfg.owner}/${repoOf(c)}@${cfg.branch}:${c.path}` : (c.key === 'books' ? 'local' : 'local:' + c.key);
 
 /* ---------- base64 helpers (UTF-8 safe) ---------- */
 function bytesToB64(bytes) {
@@ -400,12 +467,13 @@ function bytesToB64(bytes) {
   return btoa(s);
 }
 const b64EncodeText = str => bytesToB64(new TextEncoder().encode(str));
-const b64DecodeText = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const b64DecodeText = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), ch => ch.charCodeAt(0)));
 const blobToB64 = async blob => bytesToB64(new Uint8Array(await blob.arrayBuffer()));
 
-/* ---------- GitHub contents API ---------- */
+/* ---------- GitHub contents API (every call names its collection) ---------- */
 const GH = {
-  url(path) { return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`; },
+  repoURL(c) { return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(repoOf(c))}`; },
+  url(c, path) { return `${this.repoURL(c)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`; },
   headers(accept = 'application/vnd.github+json', json = false) {
     const h = { Authorization: `Bearer ${cfg.token}`, Accept: accept };
     if (json) h['Content-Type'] = 'application/json';
@@ -423,90 +491,112 @@ const GH = {
     e.status = r.status;
     return e;
   },
-  async meta(path) {
-    const r = await fetch(this.url(path) + this.ref(), { headers: this.headers(), cache: 'no-store' });
+  async repoExists(c) {
+    const r = await fetch(this.repoURL(c), { headers: this.headers(), cache: 'no-store' });
+    if (r.status === 404) return false;
+    if (!r.ok) throw await this.error(r);
+    return true;
+  },
+  async meta(c, path) {
+    const r = await fetch(this.url(c, path) + this.ref(), { headers: this.headers(), cache: 'no-store' });
     if (r.status === 404) return null;
     if (!r.ok) throw await this.error(r);
     return r.json();
   },
-  async raw(path) {
-    const r = await fetch(this.url(path) + this.ref(), { headers: this.headers('application/vnd.github.raw'), cache: 'no-store' });
+  async raw(c, path) {
+    const r = await fetch(this.url(c, path) + this.ref(), { headers: this.headers('application/vnd.github.raw'), cache: 'no-store' });
     if (!r.ok) throw await this.error(r);
     return r;
   },
-  async loadData() {
-    const m = await this.meta(cfg.path);
+  async loadData(c) {
+    const m = await this.meta(c, c.path);
     if (!m) return { data: null, sha: null };
-    const text = (m.encoding === 'base64' && m.content) ? b64DecodeText(m.content) : await (await this.raw(cfg.path)).text();
+    const text = (m.encoding === 'base64' && m.content) ? b64DecodeText(m.content) : await (await this.raw(c, c.path)).text();
     return { data: JSON.parse(text), sha: m.sha };
   },
-  async put(path, b64, message, sha) {
+  async put(c, path, b64, message, sha) {
     const body = { message, content: b64 };
     if (cfg.branch) body.branch = cfg.branch;
     if (sha) body.sha = sha;
-    const r = await fetch(this.url(path), { method: 'PUT', headers: this.headers(undefined, true), body: JSON.stringify(body) });
+    const r = await fetch(this.url(c, path), { method: 'PUT', headers: this.headers(undefined, true), body: JSON.stringify(body) });
     if (!r.ok) throw await this.error(r);
     return r.json();
   },
-  async del(path, message) {
-    const m = await this.meta(path);
+  async del(c, path, message) {
+    const m = await this.meta(c, path);
     if (!m) return;
     const body = { message, sha: m.sha };
     if (cfg.branch) body.branch = cfg.branch;
-    const r = await fetch(this.url(path), { method: 'DELETE', headers: this.headers(undefined, true), body: JSON.stringify(body) });
+    const r = await fetch(this.url(c, path), { method: 'DELETE', headers: this.headers(undefined, true), body: JSON.stringify(body) });
     if (!r.ok) throw await this.error(r);
   },
 };
 
 /* ---------- data store ---------- */
-function stamp(db) { db.last_updated = today(); db.total_records = db.books.length; }
+function stamp(c, db) { db.last_updated = today(); db.total_records = db[c.listKey].length; }
 
-function setDB(db, sha) {
-  state.db = db; state.sha = sha;
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ cfgKey: cfgKey(), db })); } catch {}
-  render();
+function setDB(c, db, sha) {
+  Object.assign(S(c), { db, sha, error: '' });
+  try { localStorage.setItem(c.cacheKey, JSON.stringify({ cfgKey: cfgKey(c), db })); } catch {}
+  if (c === C) render();
 }
-const cfgKey = () => cfg.mode === 'github' ? `gh:${cfg.owner}/${cfg.repo}@${cfg.branch}:${cfg.path}` : 'local';
+function loadCached(c) {
+  try {
+    const cached = JSON.parse(localStorage.getItem(c.cacheKey) || 'null');
+    if (cached && cached.cfgKey === cfgKey(c) && Array.isArray(cached.db?.[c.listKey])) { S(c).db = cached.db; return true; }
+  } catch {}
+  return false;
+}
+const syncedText = () => cfg.mode === 'local' ? 'This device only' : 'Synced ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-async function refresh(quiet) {
+async function refresh(quiet, c = C) {
   if (!cfg.mode) return;
-  setSync('Syncing…');
+  if (c === C) setSync('Syncing…');
   try {
     if (cfg.mode === 'local') {
-      setDB(JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null') || emptyDB(), null);
+      setDB(c, JSON.parse(localStorage.getItem(c.localKey) || 'null') || emptyDB(c), null);
     } else {
-      const { data, sha } = await GH.loadData();
-      if (!data) throw new Error(`${cfg.path} was not found in ${cfg.owner}/${cfg.repo}. Open Settings and click Save & connect to create it.`);
-      if (!Array.isArray(data.books)) throw new Error(`${cfg.path} does not look like a book database (no "books" list).`);
-      setDB(data, sha);
+      const { data, sha } = await GH.loadData(c);
+      if (!data) {
+        const exists = await GH.repoExists(c);
+        throw new Error(exists
+          ? `${c.path} was not found in ${cfg.owner}/${repoOf(c)}. Open Settings and click Save & connect to create it.`
+          : `Can't reach the ${c.label.toLowerCase()} repository “${cfg.owner}/${repoOf(c)}”. Create it on GitHub (private), then add it to your access token under Repository access.`);
+      }
+      if (!Array.isArray(data[c.listKey])) throw new Error(`${c.path} does not look like a ${c.one} database (no "${c.listKey}" list).`);
+      setDB(c, data, sha);
     }
-    state.lastSync = Date.now();
-    setSync(cfg.mode === 'local' ? 'This device only' : 'Synced ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+    S(c).lastSync = Date.now();
+    if (c === C) setSync(syncedText());
   } catch (e) {
-    setSync(navigator.onLine ? 'Sync failed' : 'Offline: saved copy', true);
-    if (!quiet || !state.db) toast(e.message, { error: true });
+    S(c).error = e.message;
+    if (c === C) {
+      setSync(navigator.onLine ? 'Sync failed' : 'Offline: saved copy', true);
+      if (!quiet || !S(c).db) toast(e.message, { error: true });
+      render();
+    }
   }
 }
 
 /* Apply a change to the latest copy and save it. Re-reads first so edits made on
    another device are never overwritten; retries if someone saved in between. */
-async function commit(mutate, message) {
+async function commit(c, mutate, message) {
   if (cfg.mode === 'local') {
-    const db = structuredClone(state.db || emptyDB());
-    mutate(db); stamp(db);
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(db));
-    setDB(db, null);
+    const db = structuredClone(S(c).db || emptyDB(c));
+    mutate(db); stamp(c, db);
+    localStorage.setItem(c.localKey, JSON.stringify(db));
+    setDB(c, db, null);
     return;
   }
   for (let attempt = 0; ; attempt++) {
-    const { data, sha } = await GH.loadData();
-    const db = data || emptyDB();
-    mutate(db); stamp(db);
+    const { data, sha } = await GH.loadData(c);
+    const db = data || emptyDB(c);
+    mutate(db); stamp(c, db);
     try {
-      const res = await GH.put(cfg.path, b64EncodeText(JSON.stringify(db, null, 2) + '\n'), message, sha);
-      setDB(db, res.content.sha);
-      state.lastSync = Date.now();
-      setSync('Synced ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+      const res = await GH.put(c, c.path, b64EncodeText(JSON.stringify(db, null, 2) + '\n'), message, sha);
+      setDB(c, db, res.content.sha);
+      S(c).lastSync = Date.now();
+      if (c === C) setSync(syncedText());
       return;
     } catch (e) {
       if ((e.status === 409 || e.status === 422) && attempt < 2) continue;
@@ -514,35 +604,36 @@ async function commit(mutate, message) {
     }
   }
 }
-const upsert = book => db => { const i = db.books.findIndex(b => b.id === book.id); if (i >= 0) db.books[i] = book; else db.books.push(book); };
-const remove = id => db => { db.books = db.books.filter(b => b.id !== id); };
+const upsert = (c, item) => db => { const list = db[c.listKey]; const i = list.findIndex(x => x.id === item.id); if (i >= 0) list[i] = item; else list.push(item); };
+const remove = (c, id) => db => { db[c.listKey] = db[c.listKey].filter(x => x.id !== id); };
 
 /* ---------- images ---------- */
 const thumbOf = p => p.replace(/^images\//, 'thumbs/');
-const imgKey = p => `${location.origin}/__img/${cfgKey()}/${p}`;
+const imgKey = (p, c = C) => `${location.origin}/__img/${cfgKey(c)}/${p}`;
 const imgPromises = new Map();
 
-async function cachePut(path, blob) {
+async function cachePut(path, blob, c = C) {
   if (!('caches' in window)) return;
-  try { await (await caches.open(IMG_CACHE)).put(imgKey(path), new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })); } catch {}
+  try { await (await caches.open(IMG_CACHE)).put(imgKey(path, c), new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })); } catch {}
 }
-function imageURL(path) {
+function imageURL(path, c = C) {
   if (/^https?:/.test(path)) return Promise.resolve(path);
-  if (!imgPromises.has(path)) {
+  const key = imgKey(path, c);
+  if (!imgPromises.has(key)) {
     const p = (async () => {
       if ('caches' in window) {
-        const hit = await (await caches.open(IMG_CACHE)).match(imgKey(path));
+        const hit = await (await caches.open(IMG_CACHE)).match(key);
         if (hit) return URL.createObjectURL(await hit.blob());
       }
       if (cfg.mode !== 'github') throw new Error('Photo not on this device');
-      const blob = await (await GH.raw(path)).blob();
-      await cachePut(path, blob);
+      const blob = await (await GH.raw(c, path)).blob();
+      await cachePut(path, blob, c);
       return URL.createObjectURL(blob);
     })();
-    p.catch(() => imgPromises.delete(path));
-    imgPromises.set(path, p);
+    p.catch(() => imgPromises.delete(key));
+    imgPromises.set(key, p);
   }
-  return imgPromises.get(path);
+  return imgPromises.get(key);
 }
 const thumbURL = path => /^https?:/.test(path) ? Promise.resolve(path) : imageURL(thumbOf(path)).catch(() => imageURL(path));
 
@@ -553,29 +644,29 @@ async function shrink(file, max, quality) {
     src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('Could not read that image')); im.src = URL.createObjectURL(file); });
   }
   const w = src.width, h = src.height, s = Math.min(1, max / Math.max(w, h));
-  const c = document.createElement('canvas');
-  c.width = Math.round(w * s); c.height = Math.round(h * s);
-  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-  return new Promise(res => c.toBlob(res, 'image/jpeg', quality));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+  cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+  return new Promise(res => cv.toBlob(res, 'image/jpeg', quality));
 }
 
-async function storeImage(bookId, pending, title) {
-  const path = `images/${bookId}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`;
+async function storeImage(c, itemId, pending, title) {
+  const path = `images/${itemId}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`;
   if (cfg.mode === 'github') {
-    await GH.put(path, await blobToB64(pending.full), `Photo for "${short(title)}"`);
-    await GH.put(thumbOf(path), await blobToB64(pending.thumb), `Thumbnail for "${short(title)}"`);
+    await GH.put(c, path, await blobToB64(pending.full), `Photo for "${short(title)}"`);
+    await GH.put(c, thumbOf(path), await blobToB64(pending.thumb), `Thumbnail for "${short(title)}"`);
   }
-  await cachePut(path, pending.full);
-  await cachePut(thumbOf(path), pending.thumb);
+  await cachePut(path, pending.full, c);
+  await cachePut(thumbOf(path), pending.thumb, c);
   return path;
 }
-async function deleteImage(path) {
+async function deleteImage(c, path) {
   if (/^https?:/.test(path)) return;
   if (cfg.mode === 'github') {
-    await GH.del(path, 'Remove photo').catch(() => {});
-    await GH.del(thumbOf(path), 'Remove thumbnail').catch(() => {});
+    await GH.del(c, path, 'Remove photo').catch(() => {});
+    await GH.del(c, thumbOf(path), 'Remove thumbnail').catch(() => {});
   }
-  if ('caches' in window) { const c = await caches.open(IMG_CACHE); c.delete(imgKey(path)); c.delete(imgKey(thumbOf(path))); }
+  if ('caches' in window) { const cache = await caches.open(IMG_CACHE); cache.delete(imgKey(path, c)); cache.delete(imgKey(thumbOf(path), c)); }
 }
 
 /* ---------- formatting ---------- */
@@ -590,24 +681,21 @@ function fmtDate(d) {
   const t = new Date(d + 'T12:00:00');
   return isNaN(t) ? d : t.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
+const linkify = html => html.replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 // Library-style title sorting: ignore case, accents, punctuation and a leading article.
 const sortTitle = t => norm(t).replace(/^[^a-z0-9]+/, '').replace(/^((the|a|an|le|la|les) +|l')/, '').replace(/^[^a-z0-9]+/, '');
 const yearNum = y => { const m = String(y ?? '').match(/\d{3,4}/); return m ? +m[0] : null; };
 const SPINES = ['#6b2e2a', '#2c5040', '#2d3f5c', '#6a4a22', '#4a3557', '#3e4a2a', '#5b3a29'];
-const spine = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return SPINES[h % SPINES.length]; };
+const spine = s => { let h = 0; for (const ch of String(s || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return SPINES[h % SPINES.length]; };
 const firstImage = b => (b.images && b.images[0]) || b.cover_url || '';
-const ICON_PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-const ICON_STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 function badges(b, full) {
-  const out = [];
-  if (b.signed) out.push(`<span class="badge signed" title="Signed / inscribed">${ICON_PEN}${full ? 'Signed / inscribed' : 'Signed'}</span>`);
-  if (b.first_edition) out.push(`<span class="badge first" title="First edition">${ICON_STAR}${full ? 'First edition' : '1st ed.'}</span>`);
+  const out = C.chips.filter(ch => b[ch.k]).map(ch => `<span class="badge ${ch.cls}" title="${esc(ch.full)}">${ch.icon}${esc(full ? ch.full : ch.label)}</span>`);
   return out.length ? `<span class="badges">${out.join('')}</span>` : '';
 }
-// Book icon letters: the initial of each author's surname ("Gaiman, Neil & Terry Pratchett" -> GP),
-// up to three. Books with no author use the first letter of the title (ignoring "The", "A", ...).
+// Icon letters: the initial of each creator's surname ("Gaiman, Neil & Terry Pratchett" -> GP),
+// up to three. Items with no creator use the first letter of the title (ignoring "The", "A", ...).
 function monogram(b) {
-  const parts = String(b.author || '').replace(/\bet al\.?/gi, '').split(/\s*(?:&|;|\band\b)\s*/i);
+  const parts = String(b[C.creator] || '').replace(/(^|\s)et al\.?/gi, ' ').split(/\s*(?:&|;|\s+and\s+)\s*/i);
   const initials = parts.map(p => {
     p = p.trim();
     if (!p) return '';
@@ -618,92 +706,121 @@ function monogram(b) {
   return (sortTitle(b.title).match(/[a-z0-9]/) || ['?'])[0].toUpperCase();
 }
 const cleanISBN = s => String(s || '').toUpperCase().replace(/[^0-9X]/g, '');
+const isEmpty = v => v === undefined || v === null || v === '' || v === false;
 
-/* ---------- rendering ---------- */
+/* ---------- controls (rebuilt when the collection changes) ---------- */
 const listEl = $('#list');
 let thumbObserver;
 
+function renderControls() {
+  document.body.classList.toggle('wide-thumbs', !!C.wideThumb);
+  document.title = C.title;
+  $('#brand h1').textContent = C.title;
+  $$('#switch button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === C.key)));
+  $('#q').placeholder = C.searchHint;
+  $('#scan-search').style.display = C.isbn ? '' : 'none';
+  $('#fab').innerHTML = `<span>+</span> Add ${esc(C.one)}`;
+  $('#fab').setAttribute('aria-label', `Add a ${C.one}`);
+  $('#filters').innerHTML = C.filters.map(f => `<select data-filter="${f.k}" aria-label="${esc(f.all)}"><option value="">${esc(f.all)}</option></select>`).join('');
+  $$('#filters select').forEach(s => s.onchange = render);
+  $('#controls').classList.toggle('many-filters', C.filters.length > 1);
+  $('#controls').classList.remove('show-filters');
+  $('#chips').innerHTML = C.chips.map(ch => `<button type="button" class="chip ${ch.cls}" data-chip="${ch.k}" aria-pressed="false" title="Show only: ${esc(ch.full)}">${ch.icon}${esc(ch.label)}</button>`).join('');
+  $$('#chips .chip').forEach(b => b.onclick = () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); render(); });
+  const saved = localStorage.getItem(C.sortKey);
+  $('#f-sort').innerHTML = C.sorts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+  $('#f-sort').value = C.sorts.some(([v]) => v === saved) ? saved : C.sorts[0][0];
+}
+const activeFilters = () => $$('#filters select').filter(s => s.value).map(s => [s.dataset.filter, s.value]);
+const activeChips = () => $$('#chips .chip[aria-pressed="true"]').map(b => b.dataset.chip);
+
 function haystack(b) {
-  return norm([b.title, b.author, b.year, b.category, b.publisher, b.place, b.edition, b.binding, b.where, b.description,
-    b.comments, b.provenance, b.refs, b.location, b.language, b.isbn, cleanISBN(b.isbn),
-    b.signed ? 'signed' : '', b.first_edition ? 'first edition 1st' : ''].join(' '));
+  return norm([...C.fields.filter(f => f.type !== 'check').map(f => b[f.k]), C.isbn ? cleanISBN(b.isbn) : '',
+    ...C.chips.filter(ch => b[ch.k]).map(ch => ch.full + ' ' + ch.label)].join(' '));
 }
 
 function filtered() {
-  const books = state.db?.books || [];
   const terms = norm($('#q').value).split(/\s+/).filter(Boolean);
   const qIsbn = cleanISBN($('#q').value);
-  const cat = $('#f-cat').value;
-  const onlySigned = $('#f-signed').getAttribute('aria-pressed') === 'true';
-  const onlyFirst = $('#f-first').getAttribute('aria-pressed') === 'true';
-  let out = books.filter(b => {
-    if (cat && (b.category || '') !== cat) return false;
-    if (onlySigned && !b.signed) return false;
-    if (onlyFirst && !b.first_edition) return false;
+  const sel = activeFilters(), chips = activeChips();
+  const out = items().filter(b => {
+    for (const [k, v] of sel) if ((b[k] || '') !== v) return false;
+    for (const k of chips) if (!b[k]) return false;
     if (!terms.length) return true;
-    if (qIsbn.length >= 10 && cleanISBN(b.isbn) === qIsbn) return true;
+    if (C.isbn && qIsbn.length >= 10 && cleanISBN(b.isbn) === qIsbn) return true;
     const h = haystack(b);
     return terms.every(t => h.includes(t));
   });
   const sort = $('#f-sort').value;
-  // Books missing the sort field go last; ties fall back to author, then title.
+  // Items missing the sort field go last; ties fall back to creator, then title.
   const missingLast = (x, y) => (x == null) - (y == null);
+  const byText = k => (a, b) => missingLast(a[k] || null, b[k] || null) || norm(a[k]).localeCompare(norm(b[k]));
   const byTitle = (a, b) => missingLast(a.title || null, b.title || null) || sortTitle(a.title).localeCompare(sortTitle(b.title));
-  const byAuthor = (a, b) => missingLast(a.author || null, b.author || null) || norm(a.author).localeCompare(norm(b.author));
+  const byCreator = byText(C.creator);
   const yA = b => yearNum(b.year);
-  const by = {
-    author: (a, b) => byAuthor(a, b) || ((yA(a) ?? 9999) - (yA(b) ?? 9999)) || byTitle(a, b),
-    title: (a, b) => byTitle(a, b) || byAuthor(a, b),
-    year_asc: (a, b) => missingLast(yA(a), yA(b)) || (yA(a) - yA(b)) || byAuthor(a, b) || byTitle(a, b),
-    year_desc: (a, b) => missingLast(yA(a), yA(b)) || (yA(b) - yA(a)) || byAuthor(a, b) || byTitle(a, b),
+  const by = sort.startsWith('field:') ? (k => (a, b) => byText(k)(a, b) || byCreator(a, b) || byTitle(a, b))(sort.slice(6)) : {
+    creator: (a, b) => byCreator(a, b) || ((yA(a) ?? 9999) - (yA(b) ?? 9999)) || byTitle(a, b),
+    title: (a, b) => byTitle(a, b) || byCreator(a, b),
+    year_asc: (a, b) => missingLast(yA(a), yA(b)) || (yA(a) - yA(b)) || byCreator(a, b) || byTitle(a, b),
+    year_desc: (a, b) => missingLast(yA(a), yA(b)) || (yA(b) - yA(a)) || byCreator(a, b) || byTitle(a, b),
     acq_desc: (a, b) => (b.date_acquired || '').localeCompare(a.date_acquired || '') || (b.created || '').localeCompare(a.created || ''),
     price_desc: (a, b) => (b.price ?? -1) - (a.price ?? -1),
-  }[sort];
+  }[sort] || (() => 0);
   return out.sort(by);
 }
 
+const plural = n => `${n} ${n === 1 ? C.one : C.many}`;
+
 function render() {
-  const books = state.db?.books || [];
+  const st = S(), list = items();
 
-  // stats
-  const valued = books.filter(b => b.approx_value != null && b.approx_value !== '');
-  const value = valued.reduce((s, b) => s + Number(b.approx_value), 0);
-  $('#stats').innerHTML = state.db
-    ? `<b>${books.length}</b> book${books.length === 1 ? '' : 's'} ` + (valued.length ? ` · <b>${money(value)}</b> est. value` : '')
-    : '&nbsp;';
+  // stats (estimated value only counts numeric values)
+  const valued = C.money.includes('approx_value') ? list.filter(b => typeof b.approx_value === 'number') : [];
+  const value = valued.reduce((s, b) => s + b.approx_value, 0);
+  $('#stats').innerHTML = st.db ? `<b>${list.length}</b> ${list.length === 1 ? C.one : C.many}` + (valued.length ? ` · <b>${money(value)}</b> est. value` : '') : '&nbsp;';
 
-  // category filter + datalists
-  const cats = [...new Set(books.map(b => b.category).filter(Boolean))].sort();
-  const sel = $('#f-cat'), cur = sel.value;
-  sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  // filter menus: options from the data, keeping the current choice
+  for (const s of $$('#filters select')) {
+    const k = s.dataset.filter, cur = s.value;
+    const vals = [...new Set(list.map(b => b[k]).filter(Boolean))].sort((a, b) => norm(a).localeCompare(norm(b)));
+    s.innerHTML = `<option value="">${esc(C.filters.find(f => f.k === k).all)}</option>` + vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  }
+  const nf = activeFilters().length;
+  $('#f-toggle').textContent = nf ? `Filters (${nf})` : 'Filters';
+  $('#f-toggle').classList.toggle('on', nf > 0);
 
   const rows = filtered();
   const q = $('#q').value.trim();
-  $('#count').textContent = state.db ? (rows.length === books.length ? `${books.length} books` : `${rows.length} of ${books.length} books`) : '';
+  $('#count').textContent = st.db ? (rows.length === list.length ? plural(list.length) : `${rows.length} of ${plural(list.length)}`) : '';
 
-  if (!state.db) { listEl.innerHTML = ''; return; }
-  if (!books.length) {
-    listEl.innerHTML = `<div class="empty">No books yet.<br><button class="btn" onclick="openEdit()">Add your first book</button></div>`;
+  if (!st.db) {
+    listEl.innerHTML = st.error ? `<div class="empty">${esc(st.error)}<br><button class="btn" onclick="refresh()">Try again</button></div>` : '';
+    return;
+  }
+  if (!list.length) {
+    listEl.innerHTML = `<div class="empty">No ${esc(C.many)} yet.<br><button class="btn" onclick="openEdit()">Add your first ${esc(C.one)}</button></div>`;
     return;
   }
   if (!rows.length) {
-    const isbn = cleanISBN(q);
-    const chipsOn = ['f-signed', 'f-first'].filter(id => $('#' + id).getAttribute('aria-pressed') === 'true').map(id => $('#' + id).textContent.trim());
-    const why = q ? `Nothing matches “${esc(q)}”` : 'No books match these filters';
-    listEl.innerHTML = `<div class="empty">${why}${chipsOn.length ? ` with <b>${esc(chipsOn.join(' + '))}</b> on` : ''}.` +
+    const isbn = C.isbn ? cleanISBN(q) : '';
+    const on = [...activeChips().map(k => C.chips.find(ch => ch.k === k).label), ...activeFilters().map(([, v]) => v)];
+    const why = q ? `Nothing matches “${esc(q)}”` : `No ${esc(C.many)} match these filters`;
+    listEl.innerHTML = `<div class="empty">${why}${on.length ? ` with <b>${esc(on.join(' + '))}</b>` : ''}.` +
       (isbn.length >= 10 ? `<br>That ISBN is not in your collection.<br><button class="btn" onclick="addFromISBN('${isbn}')">Add it</button>` : '') + `</div>`;
     return;
   }
 
   listEl.innerHTML = rows.map(b => {
     const img = firstImage(b);
-    const sub = [b.author, b.year].filter(Boolean).join(' · ');
+    const sub = [b[C.creator], b.year].filter(Boolean).join(' · ');
+    const tag = b[C.tagField];
+    const mono = monogram(b);
     return `<button class="book" data-id="${esc(b.id)}">
-      <div class="thumb" style="background:${spine(b.category || b.title)}" ${img ? `data-img="${esc(img)}"` : ''}>${(m => `<span class="ph n${m.length}">${esc(m)}</span>`)(monogram(b))}</div>
+      <div class="thumb" style="background:${spine(b[C.spineField] || b.title)}" ${img ? `data-img="${esc(img)}"` : ''}><span class="ph n${mono.length}">${esc(mono)}</span></div>
       <div class="meta">
         <div class="t">${esc(b.title || 'Untitled')}</div>
         ${sub || badges(b) ? `<div class="s">${esc(sub)}${badges(b)}</div>` : ''}
-        <div class="w">${b.category ? `<span class="tag">${esc(b.category)}</span>` : ''}${esc([b.where, fmtDate(b.date_acquired)].filter(Boolean).join(' · '))}</div>
+        <div class="w">${tag ? `<span class="tag">${esc(tag)}</span>` : ''}${esc([b.where, fmtDate(b.date_acquired)].filter(Boolean).join(' · '))}</div>
       </div>
       <div class="price">${money(b.price)}</div>
     </button>`;
@@ -725,24 +842,43 @@ listEl.addEventListener('click', e => {
   if (card) openView(card.dataset.id);
 });
 
+/* ---------- switching collections ---------- */
+function switchTo(key) {
+  if (key === C.key || !COLLECTIONS[key]) return;
+  if (state.busy) { toast('Please wait until the save finishes', { error: true }); return; }
+  C = COLLECTIONS[key];
+  localStorage.setItem('collection', key);
+  $('#q').value = ''; syncClear();
+  renderControls();
+  const st = S();
+  if (!st.db) loadCached(C);
+  render();
+  window.scrollTo(0, 0);
+  if (!st.db || Date.now() - st.lastSync > 60000) refresh(true);
+  else setSync(syncedText());
+}
+$$('#switch button').forEach(b => b.onclick = () => switchTo(b.dataset.c));
+
 /* ---------- detail view ---------- */
 function openView(id) {
-  const b = state.db.books.find(x => x.id === id);
+  const b = items().find(x => x.id === id);
   if (!b) return;
   state.viewing = id;
   const imgs = [...(b.images || []), ...(b.cover_url && !(b.images || []).length ? [b.cover_url] : [])];
-  const rows = FIELDS.filter(f => !['title', 'author', 'year', 'signed', 'first_edition'].includes(f.k)).map(f => {
+  const skip = new Set(['title', C.creator, 'year', ...C.chips.map(ch => ch.k)]);
+  const rows = C.fields.filter(f => !skip.has(f.k)).map(f => {
     let v = b[f.k];
-    if (v === undefined || v === null || v === '' || v === false) return '';
-    if (MONEY.has(f.k)) v = money(v);
-    else if (f.k === 'date_acquired') v = fmtDate(v);
+    if (isEmpty(v)) return '';
+    if (C.money.includes(f.k)) v = money(v);
+    else if (f.type === 'date') v = fmtDate(v);
     else if (f.type === 'check') v = 'Yes';
-    return `<dt>${esc(f.label)}</dt><dd>${esc(v)}</dd>`;
+    return `<dt>${esc(f.label)}</dt><dd>${linkify(esc(v))}</dd>`;
   }).join('');
+  $('#view-title').textContent = C.label.replace(/s$/, '');
   $('#view-body').innerHTML = `
     <div class="d-head"><div>
       <div class="t">${esc(b.title || 'Untitled')}</div>
-      <div class="s">${esc([b.author, b.year].filter(Boolean).join(' · '))}</div>
+      <div class="s">${esc([b[C.creator], b.year].filter(Boolean).join(' · '))}</div>
       ${badges(b, true)}
     </div></div>
     ${imgs.length ? `<div class="gallery">${imgs.map((p, i) => `<button data-i="${i}" aria-label="View photo ${i + 1}"><img data-src="${esc(p)}" alt=""></button>`).join('')}</div>` : ''}
@@ -754,33 +890,104 @@ function openView(id) {
 }
 $('#view-edit').onclick = () => { closeDlg('#dlg-view'); openEdit(state.viewing); };
 $('#view-del').onclick = async () => {
-  const b = state.db.books.find(x => x.id === state.viewing);
+  const c = C, b = items(c).find(x => x.id === state.viewing);
   if (!b || !confirm(`Delete “${short(b.title, 80)}” from your collection?`)) return;
   const btn = $('#view-del'); btn.disabled = true; btn.textContent = 'Deleting…';
+  state.busy++;
   try {
-    await commit(remove(b.id), `Delete "${short(b.title)}"`);
-    for (const p of b.images || []) await deleteImage(p);
+    await commit(c, remove(c, b.id), `Delete "${short(b.title)}"`);
+    for (const p of b.images || []) await deleteImage(c, p);
     closeDlg('#dlg-view');
     toast('Deleted');
   } catch (e) { toast(e.message, { error: true }); }
-  finally { btn.disabled = false; btn.textContent = 'Delete'; }
+  finally { state.busy--; btn.disabled = false; btn.textContent = 'Delete'; }
 };
 
-/* ---------- lightbox ---------- */
+/* ---------- lightbox with pinch / wheel / double-tap zoom ---------- */
 let lb = { list: [], i: 0 };
+const lbBox = $('#dlg-img .lb'), lbImg = $('#lb-img');
+const Z = { s: 1, x: 0, y: 0, pts: new Map(), start: null, down: null, lastTap: 0 };
+function zApply() { lbImg.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(${Z.s})`; lbBox.classList.toggle('zoomed', Z.s > 1); }
+function zReset() { Z.s = 1; Z.x = 0; Z.y = 0; zApply(); }
+function zRel(e) { const r = lbBox.getBoundingClientRect(); return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }; }
+// Zoom to scale s keeping the point q (relative to the centre) fixed under the finger/cursor.
+function zTo(s, q) {
+  s = Math.min(6, Math.max(1, s));
+  Z.x = q.x - (q.x - Z.x) * s / Z.s; Z.y = q.y - (q.y - Z.y) * s / Z.s; Z.s = s;
+  if (s === 1) { Z.x = 0; Z.y = 0; }
+  zApply();
+}
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+function zBegin() {
+  const p = [...Z.pts.values()];
+  Z.start = p.length === 2 ? { d: dist(p[0], p[1]) || 1, m: mid(p[0], p[1]), s: Z.s, x: Z.x, y: Z.y }
+          : p.length === 1 ? { p: p[0], x: Z.x, y: Z.y } : null;
+}
+lbBox.addEventListener('wheel', e => { e.preventDefault(); zTo(Z.s * Math.exp(-e.deltaY * 0.0015), zRel(e)); }, { passive: false });
+lbBox.addEventListener('pointerdown', e => {
+  lbBox.setPointerCapture(e.pointerId);
+  Z.pts.set(e.pointerId, zRel(e));
+  if (Z.pts.size === 1) Z.down = { ...zRel(e), t: Date.now(), moved: false };
+  else Z.down = null;
+  zBegin();
+});
+lbBox.addEventListener('pointermove', e => {
+  if (!Z.pts.has(e.pointerId)) return;
+  const q = zRel(e);
+  Z.pts.set(e.pointerId, q);
+  if (Z.down && dist(Z.down, q) > 8) Z.down.moved = true;
+  const p = [...Z.pts.values()], st = Z.start;
+  if (!st) return;
+  if (p.length === 2 && st.d) {
+    const s = Math.min(6, Math.max(1, st.s * dist(p[0], p[1]) / st.d)), m = mid(p[0], p[1]);
+    Z.x = m.x - (st.m.x - st.x) * s / st.s; Z.y = m.y - (st.m.y - st.y) * s / st.s; Z.s = s;
+    if (s === 1) { Z.x = 0; Z.y = 0; }
+    zApply();
+  } else if (p.length === 1 && st.p && Z.s > 1) {
+    Z.x = st.x + p[0].x - st.p.x; Z.y = st.y + p[0].y - st.p.y; zApply();
+  }
+});
+function zEnd(e) {
+  if (!Z.pts.has(e.pointerId)) return;
+  const q = zRel(e), d = Z.down;
+  Z.pts.delete(e.pointerId);
+  if (d && Z.pts.size === 0) {
+    const dx = q.x - d.x, dy = q.y - d.y;
+    if (!d.moved && Date.now() - d.t < 300) {                 // a tap: double-tap toggles zoom
+      if (Date.now() - Z.lastTap < 320) { zTo(Z.s > 1 ? 1 : 2.5, q); Z.lastTap = 0; }
+      else Z.lastTap = Date.now();
+    } else if (Z.s === 1 && Math.abs(dx) > 60 && Math.abs(dy) < 80 && lb.list.length > 1) {   // swipe
+      lbStep(dx < 0 ? 1 : -1);
+    }
+  }
+  Z.down = null;
+  zBegin();
+}
+lbBox.addEventListener('pointerup', zEnd);
+lbBox.addEventListener('pointercancel', zEnd);
+
 function openLightbox(list, i) { lb = { list, i }; showLB(); showDlg('#dlg-img'); }
 function showLB() {
-  $('#lb-n').textContent = `${lb.i + 1} / ${lb.list.length}`;
-  $('#lb-img').removeAttribute('src');
-  imageURL(lb.list[lb.i]).then(u => $('#lb-img').src = u).catch(e => toast(e.message, { error: true }));
+  zReset();
+  $('#lb-n').textContent = lb.list.length > 1 ? `${lb.i + 1} / ${lb.list.length}` : '';
+  $('#lb-prev').style.visibility = $('#lb-next').style.visibility = lb.list.length > 1 ? '' : 'hidden';
+  lbImg.removeAttribute('src');
+  imageURL(lb.list[lb.i]).then(u => lbImg.src = u).catch(e => toast(e.message, { error: true }));
 }
-$('#lb-prev').onclick = () => { lb.i = (lb.i - 1 + lb.list.length) % lb.list.length; showLB(); };
-$('#lb-next').onclick = () => { lb.i = (lb.i + 1) % lb.list.length; showLB(); };
+function lbStep(d) { lb.i = (lb.i + d + lb.list.length) % lb.list.length; showLB(); }
+$('#lb-prev').onclick = () => lbStep(-1);
+$('#lb-next').onclick = () => lbStep(1);
+document.addEventListener('keydown', e => {
+  if (!$('#dlg-img').open) return;
+  if (e.key === 'ArrowLeft') lbStep(-1);
+  if (e.key === 'ArrowRight') lbStep(1);
+});
 
 /* ---------- edit form ---------- */
 function datalistValues(k, extra = []) {
   const vals = new Set(extra);
-  for (const b of state.db?.books || []) if (b[k]) vals.add(String(b[k]));
+  for (const b of items()) if (b[k]) vals.add(String(b[k]));
   return [...vals].filter(Boolean).sort((a, b) => a.localeCompare(b));
 }
 
@@ -800,26 +1007,27 @@ function fieldHTML(f, v) {
 }
 
 function openEdit(id, preset) {
-  const existing = id ? state.db.books.find(b => b.id === id) : null;
-  const b = existing ? structuredClone(existing) : { id: newId(), date_acquired: today(), ...(preset || {}) };
-  state.form = { isNew: !existing, book: b, photos: (b.images || []).map(path => ({ path })), removed: [], cover_url: b.cover_url || '' };
-  $('#edit-title').textContent = existing ? 'Edit book' : 'Add book';
+  const existing = id ? items().find(b => b.id === id) : null;
+  const b = existing ? structuredClone(existing) : { id: newId(C), date_acquired: today(), ...(preset || {}) };
+  state.form = { c: C, isNew: !existing, book: b, photos: (b.images || []).map(path => ({ path })), removed: [], cover_url: b.cover_url || '' };
+  $('#edit-title').textContent = `${existing ? 'Edit' : 'Add'} ${C.one}`;
   $('#edit-status').textContent = '';
 
-  const html = SECTIONS.map(([sec, label], i) => {
-    const fs = FIELDS.filter(f => f.sec === sec);
-    const hasData = fs.some(f => b[f.k] !== undefined && b[f.k] !== null && b[f.k] !== '' && b[f.k] !== false);
-    const open = sec === 'basic' || sec === 'acq' || hasData;
-    return `<details class="sec"${open ? ' open' : ''}><summary>${label}</summary><div class="grid">${fs.map(f => fieldHTML(f, b[f.k])).join('')}</div></details>`;
+  const html = C.sections.map(([sec, label]) => {
+    const fs = C.fields.filter(f => f.sec === sec);
+    const open = sec === 'basic' || sec === 'acq' || fs.some(f => !isEmpty(b[f.k]));
+    return `<details class="sec"${open ? ' open' : ''}><summary>${esc(label)}</summary><div class="grid">${fs.map(f => fieldHTML(f, b[f.k])).join('')}</div></details>`;
   }).join('');
   $('#edit-form').innerHTML = `<div class="warn" id="dup-warn"></div>${html}
     <details class="sec" open><summary>Photos</summary><div class="imgs" id="form-imgs"></div><div class="imgs-hint" id="imgs-hint"></div></details>`;
   renderFormImages();
 
-  $('#isbn-scan').onclick = async () => { const code = await scanISBN(); if (code) { $('#f_isbn').value = code; lookupISBN(); } };
-  $('#isbn-look').onclick = () => lookupISBN();
+  if ($('#isbn-scan')) {
+    $('#isbn-scan').onclick = async () => { const code = await scanISBN(); if (code) { $('#f_isbn').value = code; lookupISBN(); } };
+    $('#isbn-look').onclick = () => lookupISBN();
+    $('#f_isbn').addEventListener('change', checkDuplicates);
+  }
   $('#f_title').addEventListener('input', debounce(checkDuplicates, 300));
-  $('#f_isbn').addEventListener('change', checkDuplicates);
   checkDuplicates();
   showDlg('#dlg-edit');
   if (!existing && !preset) setTimeout(() => $('#f_title').focus(), 50);
@@ -827,9 +1035,9 @@ function openEdit(id, preset) {
 
 function renderFormImages() {
   const F = state.form;
-  // The first photo is the cover: it is shown in the book list and first in the gallery.
+  // The first photo is the cover: it is shown in the list and first in the gallery.
   const cover = F.cover_url ? `<div class="im${F.photos.length ? '' : ' is-cover'}"><img src="${esc(F.cover_url)}" alt=""><button type="button" class="rm" data-rm="online" aria-label="Remove online cover">×</button><span class="lbl">${F.photos.length ? 'online cover (unused)' : '★ Cover (online)'}</span></div>` : '';
-  $('#imgs-hint').textContent = F.photos.length > 1 ? 'The cover photo is shown in your book list. Tap “Make cover” on another photo to change it.' : '';
+  $('#imgs-hint').textContent = F.photos.length > 1 ? `The cover photo is shown in your ${F.c.one} list. Tap “Make cover” on another photo to change it.` : '';
   $('#form-imgs').innerHTML = F.photos.map((p, i) =>
     `<div class="im${i === 0 ? ' is-cover' : ''}"><img data-src="${esc(p.path || p.url)}" alt="">
       <button type="button" class="rm" data-rm="${i}" aria-label="Remove photo">×</button>
@@ -864,7 +1072,7 @@ async function addFiles(files) {
   $('#edit-status').textContent = 'Preparing photos…';
   for (const file of files) {
     try {
-      const full = await shrink(file, 1800, 0.85);
+      const full = await shrink(file, state.form.c.photoMax, 0.85);
       const thumb = await shrink(file, 320, 0.75);
       state.form.photos.push({ pending: { full, thumb }, url: URL.createObjectURL(thumb) });
     } catch (e) { toast(e.message, { error: true }); }
@@ -876,8 +1084,9 @@ $('#file-pick').onchange = e => { addFiles([...e.target.files]); e.target.value 
 $('#file-cam').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
 
 function readForm() {
-  const b = { id: state.form.book.id, created: state.form.book.created || new Date().toISOString() };
-  for (const f of FIELDS) {
+  const F = state.form;
+  const b = { id: F.book.id, created: F.book.created || new Date().toISOString() };
+  for (const f of F.c.fields) {
     const el = $(`#f_${f.k}`);
     if (f.type === 'check') { if (el.checked) b[f.k] = true; continue; }
     let v = el.value.trim();
@@ -890,44 +1099,45 @@ function readForm() {
     b[f.k] = v;
   }
   if (b.isbn) b.isbn = cleanISBN(b.isbn);
-  if (state.form.cover_url) b.cover_url = state.form.cover_url;
+  if (F.cover_url) b.cover_url = F.cover_url;
   b.updated = new Date().toISOString();
   return b;
 }
 
 $('#edit-save').onclick = async () => {
-  const F = state.form;
+  const F = state.form, c = F.c;
   const b = readForm();
   if (!b.title) { toast('Please enter a title', { error: true }); $('#f_title').focus(); return; }
   const btn = $('#edit-save'); btn.disabled = true;
   const status = $('#edit-status');
+  state.busy++;
   try {
     // Upload new photos in place, so the order (and the chosen cover) is kept.
     for (let i = 0; i < F.photos.length; i++) {
       const p = F.photos[i];
       if (!p.pending) continue;
       status.textContent = `Uploading photo (${F.photos.filter(x => x.pending).length} left)…`;
-      F.photos[i] = { path: await storeImage(b.id, p.pending, b.title) };
+      F.photos[i] = { path: await storeImage(c, b.id, p.pending, b.title) };
     }
     if (F.photos.length) b.images = F.photos.map(p => p.path);
     status.textContent = 'Saving…';
-    await commit(upsert(b), `${F.isNew ? 'Add' : 'Update'} "${short(b.title)}"`);
-    for (const p of F.removed) await deleteImage(p);
+    await commit(c, upsert(c, b), `${F.isNew ? 'Add' : 'Update'} "${short(b.title)}"`);
+    for (const p of F.removed) await deleteImage(c, p);
     closeDlg('#dlg-edit', true);
-    toast(F.isNew ? 'Book added' : 'Saved');
+    toast(F.isNew ? `${c.label.replace(/s$/, '')} added` : 'Saved');
     if (!F.isNew && state.viewing === b.id) openView(b.id);
   } catch (e) {
     status.textContent = '';
     toast(e.message, { error: true });
     renderFormImages();
-  } finally { btn.disabled = false; }
+  } finally { state.busy--; btn.disabled = false; }
 };
 
 function checkDuplicates() {
   const F = state.form; if (!F) return;
   const t = norm($('#f_title').value).replace(/[^a-z0-9 ]/g, '').trim();
-  const isbn = cleanISBN($('#f_isbn').value);
-  const others = (state.db?.books || []).filter(b => b.id !== F.book.id);
+  const isbn = $('#f_isbn') ? cleanISBN($('#f_isbn').value) : '';
+  const others = items(F.c).filter(b => b.id !== F.book.id);
   const hits = others.filter(b =>
     (isbn && cleanISBN(b.isbn) === isbn) ||
     (t.length >= 6 && norm(b.title).replace(/[^a-z0-9 ]/g, '').includes(t)));
@@ -1051,7 +1261,7 @@ function scanISBN() {
               canvas.width = video.videoWidth; canvas.height = video.videoHeight;
               ctx.drawImage(video, 0, 0);
               const codes = await det.detect(canvas);
-              const hit = codes.map(c => c.rawValue).find(validISBN13);
+              const hit = codes.map(cd => cd.rawValue).find(validISBN13);
               if (hit) { navigator.vibrate?.(80); finish(hit); return; }
             }
           } catch {}
@@ -1071,7 +1281,7 @@ $('#scan-search').onclick = async () => {
   $('#q').value = code;
   syncClear();
   render();
-  const owned = (state.db?.books || []).filter(b => cleanISBN(b.isbn) === code);
+  const owned = items().filter(b => cleanISBN(b.isbn) === code);
   if (owned.length === 1) openView(owned[0].id);
   else if (!owned.length) toast('Not in your collection', { action: { label: 'Add it', fn: () => addFromISBN(code) } });
 };
@@ -1081,10 +1291,14 @@ function addFromISBN(isbn) {
 }
 
 /* ---------- settings ---------- */
+$('#s-repos').innerHTML = Object.values(COLLECTIONS).map(c =>
+  `<div class="f half"><label for="s-repo-${c.key}">${esc(c.label)} data repository</label><input id="s-repo-${c.key}" autocapitalize="off" spellcheck="false" placeholder="${esc(c.repo)}"></div>`).join('');
+
 function openSettings(firstRun) {
   $$('input[name=mode]').forEach(r => r.checked = r.value === (cfg.mode || 'github'));
-  $('#s-owner').value = cfg.owner; $('#s-repo').value = cfg.repo; $('#s-token').value = cfg.token;
-  $('#s-branch').value = cfg.branch; $('#s-path').value = cfg.path; $('#s-cur').value = cfg.currency;
+  $('#s-owner').value = cfg.owner; $('#s-token').value = cfg.token;
+  $('#s-branch').value = cfg.branch; $('#s-cur').value = cfg.currency;
+  for (const c of Object.values(COLLECTIONS)) $(`#s-repo-${c.key}`).value = repoOf(c);
   $('#s-status').textContent = '';
   $('#s-cancel').style.display = firstRun ? 'none' : '';
   $('#dlg-settings .x').style.display = firstRun ? 'none' : '';
@@ -1100,31 +1314,41 @@ $$('input[name=mode]').forEach(r => r.onchange = syncModeUI);
 
 $('#s-save').onclick = async () => {
   const mode = $('input[name=mode]:checked').value;
+  const repos = {};
+  for (const c of Object.values(COLLECTIONS)) repos[c.key] = $(`#s-repo-${c.key}`).value.trim() || c.repo;
   const next = {
-    ...cfg, mode,
-    owner: $('#s-owner').value.trim(), repo: $('#s-repo').value.trim(),
-    token: $('#s-token').value.trim(), branch: $('#s-branch').value.trim(),
-    path: $('#s-path').value.trim() || 'books.json', currency: $('#s-cur').value,
+    ...cfg, mode, repos,
+    owner: $('#s-owner').value.trim(), token: $('#s-token').value.trim(),
+    branch: $('#s-branch').value.trim(), currency: $('#s-cur').value,
   };
   const st = $('#s-status');
+  const before = Object.fromEntries(Object.values(COLLECTIONS).map(c => [c.key, cfgKey(c)]));
+  const notes = [];
   if (mode === 'github') {
-    if (!next.owner || !next.repo || !next.token) { st.textContent = 'Fill in username, repository and token.'; return; }
+    if (!next.owner || !next.token) { st.textContent = 'Fill in username and token.'; return; }
     const prev = cfg; cfg = next;
     st.textContent = 'Connecting…';
     try {
-      const { data } = await GH.loadData();
-      if (!data) {
-        if (!confirm(`${next.path} does not exist in ${next.owner}/${next.repo} yet. Create an empty book database there?`)) { cfg = prev; st.textContent = ''; return; }
-        const db = emptyDB();
-        await GH.put(next.path, b64EncodeText(JSON.stringify(db, null, 2) + '\n'), 'Create book database');
+      for (const c of Object.values(COLLECTIONS)) {
+        const { data } = await GH.loadData(c);
+        if (data) { notes.push(`${c.label}: connected`); continue; }
+        if (!(await GH.repoExists(c))) { notes.push(`${c.label}: can't reach “${repoOf(c)}”. Create it and add it to your token`); continue; }
+        if (confirm(`${c.path} does not exist in ${cfg.owner}/${repoOf(c)} yet. Create an empty ${c.one} database there?`)) {
+          await GH.put(c, c.path, b64EncodeText(JSON.stringify(emptyDB(c), null, 2) + '\n'), `Create ${c.one} database`);
+          notes.push(`${c.label}: created`);
+        }
       }
     } catch (e) { cfg = prev; st.textContent = ''; toast(e.message, { error: true }); return; }
   }
-  const changedSource = cfgKey() !== (() => { const c = cfg; cfg = next; const k = cfgKey(); cfg = c; return k; })();
   cfg = next; saveCfg();
+  for (const c of Object.values(COLLECTIONS)) {
+    if (before[c.key] !== cfgKey(c)) { stores[c.key] = null; loadCached(c); }
+    else S(c).lastSync = 0;
+  }
+  imgPromises.clear();
   closeDlg('#dlg-settings', true);
-  if (changedSource) { state.db = null; imgPromises.clear(); }
-  await refresh();
+  if (notes.length) toast(notes.join(' · '), { error: notes.some(n => n.includes("can't")) });
+  await refresh(true);
   render();
 };
 
@@ -1134,12 +1358,12 @@ function download(name, text, type) {
   a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-$('#exp-json').onclick = () => download(`books_${today()}.json`, JSON.stringify(state.db || emptyDB(), null, 2), 'application/json');
+$('#exp-json').onclick = () => download(`${C.many}_${today()}.json`, JSON.stringify(S().db || emptyDB(C), null, 2), 'application/json');
 $('#exp-csv').onclick = () => {
-  const cols = ['id', ...FIELDS.map(f => f.k), 'images', 'cover_url', 'created', 'updated'];
+  const cols = ['id', ...C.fields.map(f => f.k), 'images', 'cover_url', 'created', 'updated'];
   const cell = v => { v = Array.isArray(v) ? v.join(' | ') : (v ?? ''); v = String(v); return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
-  const lines = [cols.join(','), ...(state.db?.books || []).map(b => cols.map(c => cell(b[c])).join(','))];
-  download(`books_${today()}.csv`, '﻿' + lines.join('\r\n'), 'text/csv');
+  const lines = [cols.join(','), ...items().map(b => cols.map(k => cell(b[k])).join(','))];
+  download(`${C.many}_${today()}.csv`, String.fromCharCode(0xFEFF) + lines.join('\r\n'), 'text/csv');
 };
 $('#clear-cache').onclick = async () => {
   if ('caches' in window) await caches.delete(IMG_CACHE);
@@ -1155,8 +1379,8 @@ function closeDlg(sel, force) {
   if (d.open) d.close();
 }
 document.addEventListener('click', e => {
-  const c = e.target.closest('[data-close]');
-  if (c) closeDlg('#' + c.closest('dialog').id);
+  const cl = e.target.closest('[data-close]');
+  if (cl) closeDlg('#' + cl.closest('dialog').id);
 });
 $$('dialog').forEach(d => d.addEventListener('cancel', e => {
   if (d.id === 'dlg-settings' && !cfg.mode) e.preventDefault();
@@ -1172,7 +1396,7 @@ function toast(msg, opts = {}) {
   const top = [...document.querySelectorAll('dialog[open]')].pop();
   (top || document.body).appendChild(t);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.className = '', opts.action ? 6000 : opts.error ? 5000 : 2200);
+  toastTimer = setTimeout(() => t.className = '', opts.action ? 6000 : opts.error ? 6000 : 2200);
 }
 function setSync(text, err) { const s = $('#sync'); s.textContent = text; s.classList.toggle('err', !!err); }
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
@@ -1183,16 +1407,8 @@ $('#q').addEventListener('input', syncClear);
 $('#q').addEventListener('input', debounce(render, 120));
 $('#q').addEventListener('keydown', e => { if (e.key === 'Escape' && $('#q').value) { e.preventDefault(); clearSearch(); } });
 $('#q-clear').onclick = clearSearch;
-$('#f-cat').onchange = render;
-// "Signed" and "1st ed." toggles; with both on, only signed first editions are shown.
-$('#f-signed').insertAdjacentHTML('afterbegin', ICON_PEN);
-$('#f-first').insertAdjacentHTML('afterbegin', ICON_STAR);
-['#f-signed', '#f-first'].forEach(sel => $(sel).onclick = () => {
-  const b = $(sel);
-  b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
-  render();
-});
-$('#f-sort').onchange = () => { localStorage.setItem('books.sort2', $('#f-sort').value); render(); };
+$('#f-toggle').onclick = () => $('#controls').classList.toggle('show-filters');
+$('#f-sort').onchange = () => { localStorage.setItem(C.sortKey, $('#f-sort').value); render(); };
 $('#fab').onclick = () => openEdit();
 $('#btn-settings').onclick = () => openSettings(false);
 $('#btn-refresh').onclick = () => refresh();
@@ -1200,17 +1416,14 @@ document.addEventListener('keydown', e => {
   if (e.key === '/' && !e.target.closest('input,textarea,select') && !document.querySelector('dialog[open]')) { e.preventDefault(); $('#q').focus(); }
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && cfg.mode && Date.now() - state.lastSync > 60000 && !document.querySelector('dialog[open]')) refresh(true);
+  if (document.visibilityState === 'visible' && cfg.mode && Date.now() - S().lastSync > 60000 && !document.querySelector('dialog[open]')) refresh(true);
 });
 
 /* ---------- start ---------- */
 (function start() {
-  const s = localStorage.getItem('books.sort2'); if (s && $(`#f-sort option[value="${s}"]`)) $('#f-sort').value = s;
+  renderControls();
   if (!cfg.mode) { render(); openSettings(true); return; }
-  try {
-    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-    if (c && c.cfgKey === cfgKey()) { state.db = c.db; render(); setSync('Saved copy'); }
-  } catch {}
+  if (loadCached(C)) { render(); setSync('Saved copy'); }
   refresh(true);
 })();
 </script>
