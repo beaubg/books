@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Books">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Book Collection</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --bg: #f4efe4; --surface: #fffdf8; --surface2: #f9f5ec;
+  --line: #e2d8c4; --line2: #cfc1a5;
+  --ink: #1f1b16; --ink2: #3b342b; --muted: #776c5c;
+  --green: #1f3a2e; --green2: #2c5040; --gold: #c9a24a; --gold2: #e3c77d;
+  --red: #8a2f28;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --r: 8px;
+  --shadow: 0 1px 2px rgba(40,30,10,.06), 0 2px 8px rgba(40,30,10,.06);
+}
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.45; min-height: 100vh; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+/* header */
+#top { background: var(--green); color: #efe7d4; padding: calc(env(safe-area-inset-top) + 12px) 20px 12px; display: flex; align-items: center; gap: 16px; }
+#brand h1 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 1.35rem; letter-spacing: .01em; }
+#stats { font-size: .78rem; opacity: .8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+#stats b { color: var(--gold2); font-weight: 600; }
+#top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+#sync { font-size: .72rem; opacity: .75; white-space: nowrap; }
+#sync.err { color: #ffb4a8; opacity: 1; }
+.icon-btn { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); color: inherit; border-radius: 8px; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem; }
+.icon-btn:hover { background: rgba(255,255,255,.2); }
+
+/* controls */
+#controls { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; box-shadow: var(--shadow); }
+.search-wrap { position: relative; flex: 1 1 260px; display: flex; }
+#q { width: 100%; padding: 9px 44px 9px 12px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--surface2); font-size: 16px; }
+#q:focus, .f input:focus, .f select:focus, .f textarea:focus, #controls select:focus { outline: 2px solid rgba(44,80,64,.35); border-color: var(--green2); }
+#scan-search { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: none; padding: 6px 8px; color: var(--green2); }
+#controls select { padding: 9px 10px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--surface2); font-size: 14px; max-width: 46vw; }
+#count { font-size: .8rem; color: var(--muted); padding: 10px 20px 0; }
+
+/* list */
+#list { padding: 8px 12px 120px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 8px; max-width: 1400px; margin: 0 auto; }
+.book { display: flex; gap: 12px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); text-align: left; width: 100%; min-width: 0; overflow: hidden; align-items: flex-start; box-shadow: var(--shadow); }
+.book:hover { border-color: var(--line2); }
+.thumb { flex: 0 0 62px; height: 84px; border-radius: 3px; overflow: hidden; background: #6b2e2a; display: flex; align-items: center; justify-content: center; position: relative; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .ph { font-family: var(--serif); color: rgba(255,240,210,.85); font-size: 1.5rem; }
+.thumb .ph::before, .thumb .ph::after { content: ""; position: absolute; left: 8px; right: 8px; height: 2px; background: rgba(227,199,125,.55); }
+.thumb .ph::before { top: 12px; } .thumb .ph::after { bottom: 12px; }
+.meta { flex: 1; min-width: 0; }
+.meta .t { font-family: var(--serif); font-size: 1.02rem; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.meta .s { color: var(--ink2); font-size: .86rem; margin-top: 3px; }
+.meta .w { color: var(--muted); font-size: .78rem; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tag { display: inline-block; background: #e9e0cb; color: #5a4a2e; font-size: .7rem; padding: 1px 7px; border-radius: 10px; margin-right: 4px; text-transform: uppercase; letter-spacing: .04em; }
+.price { font-variant-numeric: tabular-nums; font-size: .9rem; color: var(--green2); font-weight: 600; white-space: nowrap; }
+.empty { grid-column: 1/-1; text-align: center; color: var(--muted); padding: 48px 16px; }
+.empty .btn { margin-top: 14px; }
+
+#fab { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 20; background: var(--gold); color: var(--green); border: 0; border-radius: 28px; height: 56px; padding: 0 22px; font-weight: 700; font-size: 1rem; box-shadow: 0 4px 16px rgba(30,25,10,.3); display: flex; align-items: center; gap: 6px; }
+#fab span { font-size: 1.5rem; line-height: 1; margin-top: -2px; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--r); padding: 9px 16px; border: 1px solid var(--green); background: var(--green); color: #f3ecda; font-weight: 600; font-size: .9rem; }
+.btn:hover { background: var(--green2); }
+.btn.ghost { background: var(--surface); color: var(--green); border-color: var(--line2); }
+.btn.ghost:hover { background: var(--surface2); }
+.btn.danger { background: var(--surface); color: var(--red); border-color: #d9b3ad; }
+.btn.small { padding: 6px 10px; font-size: .82rem; }
+.btn:disabled { opacity: .55; cursor: default; }
+
+/* dialogs */
+dialog { border: 0; padding: 0; background: var(--surface); color: var(--ink); border-radius: 12px; width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-shadow: 0 20px 60px rgba(20,15,5,.35); overflow: hidden; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: rgba(25,20,10,.5); }
+.dh { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--surface2); }
+.dh h2 { margin: 0; font-family: var(--serif); font-size: 1.15rem; font-weight: 600; flex: 1; min-width: 0; }
+.dh .x { border: 0; background: none; font-size: 1.5rem; line-height: 1; color: var(--muted); padding: 2px 6px; }
+.db { padding: 16px 18px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1; }
+.df { display: flex; gap: 8px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface2); align-items: center; }
+.df .spacer { flex: 1; }
+@media (max-width: 640px) {
+  dialog { width: 100vw; max-width: 100vw; height: 100%; max-height: 100%; border-radius: 0; }
+  .dh { padding-top: calc(env(safe-area-inset-top) + 12px); }
+  #top { padding-left: 14px; padding-right: 14px; }
+  #controls { padding: 8px 12px; }
+  #list { padding: 6px 8px 110px; grid-template-columns: minmax(0, 1fr); }
+  #count { padding: 8px 14px 0; }
+  #sync { display: none; }
+}
+
+/* detail */
+.d-head { display: flex; gap: 16px; align-items: flex-start; }
+.d-head .t { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; line-height: 1.25; }
+.d-head .s { color: var(--ink2); margin-top: 4px; }
+.gallery { display: flex; gap: 8px; overflow-x: auto; margin: 14px -18px 4px; padding: 0 18px 6px; }
+.gallery button { flex: 0 0 auto; border: 1px solid var(--line); padding: 0; border-radius: 6px; overflow: hidden; background: var(--surface2); height: 150px; }
+.gallery img { height: 100%; display: block; }
+dl.kv { display: grid; grid-template-columns: 150px 1fr; gap: 8px 14px; margin: 14px 0 0; }
+dl.kv dt { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
+dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 640px) { dl.kv { grid-template-columns: 1fr; gap: 2px; } dl.kv dd { margin-bottom: 10px; } }
+
+/* form */
+.sec { border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 12px; background: var(--surface); }
+.sec > summary { list-style: none; padding: 10px 14px; font-weight: 600; font-family: var(--serif); font-size: 1.02rem; cursor: pointer; display: flex; align-items: center; }
+.sec > summary::-webkit-details-marker { display: none; }
+.sec > summary::after { content: "›"; margin-left: auto; transform: rotate(90deg); transition: transform .15s; color: var(--muted); font-size: 1.3rem; }
+.sec:not([open]) > summary::after { transform: rotate(0); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 2px 14px 14px; }
+.f { display: flex; flex-direction: column; gap: 4px; grid-column: 1 / -1; }
+.f.half { grid-column: auto; }
+.f label { font-size: .74rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.f input, .f select, .f textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 6px; background: var(--surface2); font-size: 16px; }
+.f textarea { resize: vertical; }
+.f.check { flex-direction: row; align-items: center; gap: 8px; }
+.f.check input { width: 20px; height: 20px; }
+.f.check label { text-transform: none; letter-spacing: 0; font-size: .95rem; color: var(--ink); }
+.isbn-row { display: flex; gap: 6px; }
+.isbn-row input { flex: 1; }
+.warn { background: #fbf0d6; border: 1px solid #e8cf8f; color: #6a4d12; border-radius: 6px; padding: 8px 10px; font-size: .85rem; margin-bottom: 12px; }
+.warn:empty { display: none; }
+.imgs { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 14px 14px; }
+.imgs .im { position: relative; width: 84px; height: 110px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); background: var(--surface2); }
+.imgs .im img { width: 100%; height: 100%; object-fit: cover; }
+.imgs .im button { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 12px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: .9rem; line-height: 1; }
+.imgs .im .lbl { position: absolute; left: 0; right: 0; bottom: 0; font-size: .62rem; background: rgba(0,0,0,.55); color: #fff; text-align: center; padding: 1px; }
+.imgs .add { width: 84px; height: 110px; border: 2px dashed var(--line2); border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); font-size: .78rem; background: none; gap: 2px; }
+.imgs .add span { font-size: 1.6rem; line-height: 1; }
+
+/* settings */
+.help { font-size: .86rem; color: var(--ink2); background: var(--surface2); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; }
+.help ol { margin: 6px 0 0; padding-left: 20px; }
+.help li { margin-bottom: 3px; }
+.modes { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.modes label { flex: 1 1 200px; border: 1px solid var(--line2); border-radius: 8px; padding: 10px 12px; display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.modes label:has(input:checked) { border-color: var(--green2); background: #eef3ee; }
+.modes small { display: block; color: var(--muted); }
+
+/* scanner */
+#dlg-scan .db { display: flex; flex-direction: column; gap: 12px; }
+.cam { position: relative; background: #000; border-radius: 8px; overflow: hidden; aspect-ratio: 4/3; }
+.cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam .frame { position: absolute; left: 12%; right: 12%; top: 32%; bottom: 32%; border: 2px solid var(--gold2); border-radius: 8px; box-shadow: 0 0 0 999px rgba(0,0,0,.3); }
+.cam .msg { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #fff; font-size: .85rem; text-shadow: 0 1px 2px #000; }
+.manual { display: flex; gap: 6px; }
+.manual input { flex: 1; padding: 9px 10px; border: 1px solid var(--line2); border-radius: 6px; font-size: 16px; }
+
+/* lightbox */
+#dlg-img { background: #111; width: 100vw; max-width: 100vw; height: 100%; max-height: 100%; border-radius: 0; }
+#dlg-img img { max-width: 100%; max-height: 100%; object-fit: contain; margin: auto; display: block; }
+#dlg-img .lb { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#dlg-img .lbbar { display: flex; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; color: #ddd; }
+#dlg-img .lbbar button { background: rgba(255,255,255,.12); border: 0; color: #fff; border-radius: 8px; padding: 8px 14px; font-size: 1rem; }
+
+/* toast */
+#toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: #2a2520; color: #f5eedd; padding: 10px 14px; border-radius: 10px; font-size: .9rem; z-index: 100; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; display: flex; gap: 12px; align-items: center; max-width: calc(100vw - 32px); box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+#toast.on { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+#toast.err { background: var(--red); }
+#toast button { background: var(--gold); color: var(--green); border: 0; border-radius: 6px; padding: 5px 10px; font-weight: 700; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<header id="top">
+  <div id="brand">
+    <h1>Book Collection</h1>
+    <div id="stats">&nbsp;</div>
+  </div>
+  <div id="top-actions">
+    <span id="sync"></span>
+    <button class="icon-btn" id="btn-refresh" title="Refresh" aria-label="Refresh">↻</button>
+    <button class="icon-btn" id="btn-settings" title="Settings" aria-label="Settings">⚙</button>
+  </div>
+</header>
+
+<div id="controls">
+  <div class="search-wrap">
+    <input id="q" type="search" placeholder="Search title, author, ISBN, notes…" autocomplete="off" aria-label="Search">
+    <button id="scan-search" title="Scan a barcode to check whether you own it" aria-label="Scan barcode">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+    </button>
+  </div>
+  <select id="f-cat" aria-label="Category"><option value="">All categories</option></select>
+  <select id="f-sort" aria-label="Sort">
+    <option value="acq_desc">Recently acquired</option>
+    <option value="title">Title A–Z</option>
+    <option value="author">Author A–Z</option>
+    <option value="year_asc">Oldest first</option>
+    <option value="year_desc">Newest first</option>
+    <option value="price_desc">Price, high–low</option>
+  </select>
+</div>
+<div id="count"></div>
+<main id="list"></main>
+
+<button id="fab" aria-label="Add a book"><span>+</span> Add book</button>
+<input type="file" id="file-pick" accept="image/*" multiple hidden>
+<input type="file" id="file-cam" accept="image/*" capture="environment" hidden>
+
+<!-- detail -->
+<dialog id="dlg-view">
+  <div class="dh"><h2>Book</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="db" id="view-body"></div>
+  <div class="df">
+    <button class="btn danger small" id="view-del">Delete</button>
+    <span class="spacer"></span>
+    <button class="btn ghost" data-close>Close</button>
+    <button class="btn" id="view-edit">Edit</button>
+  </div>
+</dialog>
+
+<!-- edit form -->
+<dialog id="dlg-edit">
+  <div class="dh"><h2 id="edit-title">Add book</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <form class="db" id="edit-form" autocomplete="off" onsubmit="return false"></form>
+  <div class="df">
+    <span id="edit-status" style="font-size:.82rem;color:var(--muted)"></span>
+    <span class="spacer"></span>
+    <button class="btn ghost" data-close>Cancel</button>
+    <button class="btn" id="edit-save">Save</button>
+  </div>
+</dialog>
+
+<!-- settings -->
+<dialog id="dlg-settings">
+  <div class="dh"><h2>Settings</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="db">
+    <div class="modes">
+      <label><input type="radio" name="mode" value="github"><span><b>GitHub sync</b><small>Your books live in a private GitHub repository. Use it from any device.</small></span></label>
+      <label><input type="radio" name="mode" value="local"><span><b>This device only</b><small>Try it out with no setup. Data stays in this browser.</small></span></label>
+    </div>
+    <div id="gh-fields">
+      <div class="help">
+        One-time setup on each device: create a token that can access only your books data repository.
+        <ol>
+          <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Settings → Fine-grained tokens → Generate new token</a>.</li>
+          <li>Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick your data repository.</li>
+          <li>Under <b>Permissions → Repository permissions</b>, set <b>Contents</b> to <b>Read and write</b>.</li>
+          <li>Generate the token and paste it below. It is stored only on this device.</li>
+        </ol>
+      </div>
+      <div class="grid" style="padding:0">
+        <div class="f half"><label for="s-owner">GitHub username</label><input id="s-owner" autocapitalize="off" spellcheck="false"></div>
+        <div class="f half"><label for="s-repo">Data repository</label><input id="s-repo" autocapitalize="off" spellcheck="false" placeholder="books-data"></div>
+        <div class="f"><label for="s-token">Access token</label><input id="s-token" type="password" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></div>
+        <div class="f half"><label for="s-branch">Branch</label><input id="s-branch" autocapitalize="off" spellcheck="false" placeholder="main"></div>
+        <div class="f half"><label for="s-path">Data file</label><input id="s-path" autocapitalize="off" spellcheck="false" placeholder="books.json"></div>
+      </div>
+    </div>
+    <div class="grid" style="padding:12px 0 0">
+      <div class="f half"><label for="s-cur">Currency symbol</label><input id="s-cur" placeholder="$"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+      <button class="btn ghost small" id="exp-json">Export JSON</button>
+      <button class="btn ghost small" id="exp-csv">Export CSV (spreadsheet)</button>
+      <button class="btn ghost small" id="clear-cache">Clear photo cache</button>
+    </div>
+  </div>
+  <div class="df">
+    <span id="s-status" style="font-size:.82rem;color:var(--muted)"></span>
+    <span class="spacer"></span>
+    <button class="btn ghost" data-close id="s-cancel">Cancel</button>
+    <button class="btn" id="s-save">Save &amp; connect</button>
+  </div>
+</dialog>
+
+<!-- scanner -->
+<dialog id="dlg-scan">
+  <div class="dh"><h2>Scan ISBN barcode</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="db">
+    <div class="cam"><video id="scan-video" playsinline muted></video><div class="frame"></div><div class="msg" id="scan-msg">Starting camera…</div></div>
+    <div class="manual"><input id="scan-manual" inputmode="numeric" placeholder="…or type the ISBN"><button class="btn" id="scan-use">Use</button></div>
+  </div>
+</dialog>
+
+<!-- lightbox -->
+<dialog id="dlg-img">
+  <div class="lbbar"><button id="lb-prev">‹</button><span id="lb-n"></span><button id="lb-next">›</button><button data-close>Close</button></div>
+  <div class="lb"><img id="lb-img" alt=""></div>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   Book Collection: single-page app.
+   Data: one JSON file in a (private) GitHub repo, read and written
+   with the GitHub contents API. Photos go to images/ and thumbs/
+   in the same repo. "This device only" mode keeps everything in
+   the browser instead.
+   ============================================================ */
+
+const $  = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const today = () => new Date().toISOString().slice(0, 10);
+const newId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+const CFG_KEY = 'books.cfg', CACHE_KEY = 'books.cache', LOCAL_KEY = 'books.local', IMG_CACHE = 'book-images-v1';
+
+/* ---------- field definitions (drive the form, detail view and CSV) ---------- */
+const SECTIONS = [
+  ['basic', 'Book'],
+  ['acq', 'Acquisition'],
+  ['pub', 'Publication details'],
+  ['cond', 'Condition & notes'],
+  ['personal', 'Shelf & reading'],
+];
+const FIELDS = [
+  { k: 'title', label: 'Title', sec: 'basic', type: 'textarea', rows: 2 },
+  { k: 'author', label: 'Author', sec: 'basic', list: true, ph: 'Surname, First' },
+  { k: 'year', label: 'Year', sec: 'basic', half: true, ph: 'e.g. 1799, c.1750, 1830s' },
+  { k: 'category', label: 'Category', sec: 'basic', half: true, list: true },
+  { k: 'isbn', label: 'ISBN', sec: 'basic', isbn: true },
+  { k: 'date_acquired', label: 'Date acquired', sec: 'acq', half: true, type: 'date' },
+  { k: 'price', label: 'Price paid', sec: 'acq', half: true, type: 'number' },
+  { k: 'where', label: 'Where acquired', sec: 'acq', list: true, ph: 'Dealer, auction house, eBay seller…' },
+  { k: 'approx_value', label: 'Approx. value', sec: 'acq', half: true, type: 'number' },
+  { k: 'publisher', label: 'Publisher / printer', sec: 'pub', list: true },
+  { k: 'place', label: 'Place published', sec: 'pub', half: true, list: true },
+  { k: 'edition', label: 'Edition', sec: 'pub', half: true, ph: '1st, 2nd rev. ed…' },
+  { k: 'volumes', label: 'Volumes', sec: 'pub', half: true, ph: 'e.g. 13 (of 18)' },
+  { k: 'format', label: 'Format / size', sec: 'pub', half: true, list: true, opts: ['Folio', '4to', '8vo', '12mo', '16mo', 'Hardcover', 'Paperback'] },
+  { k: 'binding', label: 'Binding', sec: 'pub', list: true, ph: 'Contemporary calf, cloth, vellum…' },
+  { k: 'language', label: 'Language', sec: 'pub', half: true, list: true },
+  { k: 'pages', label: 'Pages / collation', sec: 'pub', half: true },
+  { k: 'condition', label: 'Condition', sec: 'cond', half: true, type: 'select', opts: ['', 'Fine', 'Near Fine', 'Very Good', 'Good', 'Fair', 'Poor'] },
+  { k: 'signed', label: 'Signed or inscribed', sec: 'cond', half: true, type: 'check' },
+  { k: 'description', label: 'Description', sec: 'cond', type: 'textarea', rows: 5, ph: 'Dealer / auction description' },
+  { k: 'provenance', label: 'Provenance & annotations', sec: 'cond', type: 'textarea', rows: 2, ph: 'Bookplates, ownership signatures, notes…' },
+  { k: 'refs', label: 'References', sec: 'cond', type: 'textarea', rows: 2, ph: 'Bibliographic references' },
+  { k: 'comments', label: 'Comments', sec: 'cond', type: 'textarea', rows: 3 },
+  { k: 'location', label: 'Shelf / location', sec: 'personal', half: true, list: true },
+  { k: 'read_status', label: 'Reading status', sec: 'personal', half: true, type: 'select', opts: ['', 'Unread', 'Reading', 'Read', 'Reference'] },
+];
+const MONEY = new Set(['price', 'approx_value']);
+
+/* ---------- config ---------- */
+function loadCfg() {
+  try { return Object.assign(defaultCfg(), JSON.parse(localStorage.getItem(CFG_KEY) || 'null')); }
+  catch { return defaultCfg(); }
+}
+function defaultCfg() { return { mode: '', owner: '', repo: 'books-data', branch: 'main', path: 'books.json', token: '', currency: '$' }; }
+function saveCfg() { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
+let cfg = loadCfg();
+
+const state = { db: null, sha: null, lastSync: 0, viewing: null, form: null };
+const emptyDB = () => ({ name: 'Book Collection', last_updated: today(), total_records: 0, books: [] });
+
+/* ---------- base64 helpers (UTF-8 safe) ---------- */
+function bytesToB64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const b64EncodeText = str => bytesToB64(new TextEncoder().encode(str));
+const b64DecodeText = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const blobToB64 = async blob => bytesToB64(new Uint8Array(await blob.arrayBuffer()));
+
+/* ---------- GitHub contents API ---------- */
+const GH = {
+  url(path) { return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`; },
+  headers(accept = 'application/vnd.github+json', json = false) {
+    const h = { Authorization: `Bearer ${cfg.token}`, Accept: accept };
+    if (json) h['Content-Type'] = 'application/json';
+    return h;
+  },
+  ref() { return cfg.branch ? `?ref=${encodeURIComponent(cfg.branch)}` : ''; },
+  async error(r) {
+    let msg = '';
+    try { msg = (await r.json()).message; } catch {}
+    const e = new Error(
+      r.status === 401 ? 'GitHub rejected the access token. Check it in Settings.' :
+      r.status === 403 ? `GitHub refused access (${msg || 'forbidden'}). Does the token have Contents: Read and write?` :
+      r.status === 404 ? `Not found on GitHub. Check the username, repository and token access.` :
+      `GitHub error ${r.status}: ${msg}`);
+    e.status = r.status;
+    return e;
+  },
+  async meta(path) {
+    const r = await fetch(this.url(path) + this.ref(), { headers: this.headers(), cache: 'no-store' });
+    if (r.status === 404) return null;
+    if (!r.ok) throw await this.error(r);
+    return r.json();
+  },
+  async raw(path) {
+    const r = await fetch(this.url(path) + this.ref(), { headers: this.headers('application/vnd.github.raw'), cache: 'no-store' });
+    if (!r.ok) throw await this.error(r);
+    return r;
+  },
+  async loadData() {
+    const m = await this.meta(cfg.path);
+    if (!m) return { data: null, sha: null };
+    const text = (m.encoding === 'base64' && m.content) ? b64DecodeText(m.content) : await (await this.raw(cfg.path)).text();
+    return { data: JSON.parse(text), sha: m.sha };
+  },
+  async put(path, b64, message, sha) {
+    const body = { message, content: b64 };
+    if (cfg.branch) body.branch = cfg.branch;
+    if (sha) body.sha = sha;
+    const r = await fetch(this.url(path), { method: 'PUT', headers: this.headers(undefined, true), body: JSON.stringify(body) });
+    if (!r.ok) throw await this.error(r);
+    return r.json();
+  },
+  async del(path, message) {
+    const m = await this.meta(path);
+    if (!m) return;
+    const body = { message, sha: m.sha };
+    if (cfg.branch) body.branch = cfg.branch;
+    const r = await fetch(this.url(path), { method: 'DELETE', headers: this.headers(undefined, true), body: JSON.stringify(body) });
+    if (!r.ok) throw await this.error(r);
+  },
+};
+
+/* ---------- data store ---------- */
+function stamp(db) { db.last_updated = today(); db.total_records = db.books.length; }
+
+function setDB(db, sha) {
+  state.db = db; state.sha = sha;
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ cfgKey: cfgKey(), db })); } catch {}
+  render();
+}
+const cfgKey = () => cfg.mode === 'github' ? `gh:${cfg.owner}/${cfg.repo}@${cfg.branch}:${cfg.path}` : 'local';
+
+async function refresh(quiet) {
+  if (!cfg.mode) return;
+  setSync('Syncing…');
+  try {
+    if (cfg.mode === 'local') {
+      setDB(JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null') || emptyDB(), null);
+    } else {
+      const { data, sha } = await GH.loadData();
+      if (!data) throw new Error(`${cfg.path} was not found in ${cfg.owner}/${cfg.repo}. Open Settings and click Save & connect to create it.`);
+      if (!Array.isArray(data.books)) throw new Error(`${cfg.path} does not look like a book database (no "books" list).`);
+      setDB(data, sha);
+    }
+    state.lastSync = Date.now();
+    setSync(cfg.mode === 'local' ? 'This device only' : 'Synced ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+  } catch (e) {
+    setSync(navigator.onLine ? 'Sync failed' : 'Offline: saved copy', true);
+    if (!quiet || !state.db) toast(e.message, { error: true });
+  }
+}
+
+/* Apply a change to the latest copy and save it. Re-reads first so edits made on
+   another device are never overwritten; retries if someone saved in between. */
+async function commit(mutate, message) {
+  if (cfg.mode === 'local') {
+    const db = structuredClone(state.db || emptyDB());
+    mutate(db); stamp(db);
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(db));
+    setDB(db, null);
+    return;
+  }
+  for (let attempt = 0; ; attempt++) {
+    const { data, sha } = await GH.loadData();
+    const db = data || emptyDB();
+    mutate(db); stamp(db);
+    try {
+      const res = await GH.put(cfg.path, b64EncodeText(JSON.stringify(db, null, 2) + '\n'), message, sha);
+      setDB(db, res.content.sha);
+      state.lastSync = Date.now();
+      setSync('Synced ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+      return;
+    } catch (e) {
+      if ((e.status === 409 || e.status === 422) && attempt < 2) continue;
+      throw e;
+    }
+  }
+}
+const upsert = book => db => { const i = db.books.findIndex(b => b.id === book.id); if (i >= 0) db.books[i] = book; else db.books.push(book); };
+const remove = id => db => { db.books = db.books.filter(b => b.id !== id); };
+
+/* ---------- images ---------- */
+const thumbOf = p => p.replace(/^images\//, 'thumbs/');
+const imgKey = p => `${location.origin}/__img/${cfgKey()}/${p}`;
+const imgPromises = new Map();
+
+async function cachePut(path, blob) {
+  if (!('caches' in window)) return;
+  try { await (await caches.open(IMG_CACHE)).put(imgKey(path), new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })); } catch {}
+}
+function imageURL(path) {
+  if (/^https?:/.test(path)) return Promise.resolve(path);
+  if (!imgPromises.has(path)) {
+    const p = (async () => {
+      if ('caches' in window) {
+        const hit = await (await caches.open(IMG_CACHE)).match(imgKey(path));
+        if (hit) return URL.createObjectURL(await hit.blob());
+      }
+      if (cfg.mode !== 'github') throw new Error('Photo not on this device');
+      const blob = await (await GH.raw(path)).blob();
+      await cachePut(path, blob);
+      return URL.createObjectURL(blob);
+    })();
+    p.catch(() => imgPromises.delete(path));
+    imgPromises.set(path, p);
+  }
+  return imgPromises.get(path);
+}
+const thumbURL = path => /^https?:/.test(path) ? Promise.resolve(path) : imageURL(thumbOf(path)).catch(() => imageURL(path));
+
+async function shrink(file, max, quality) {
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch {
+    src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('Could not read that image')); im.src = URL.createObjectURL(file); });
+  }
+  const w = src.width, h = src.height, s = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * s); c.height = Math.round(h * s);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(res, 'image/jpeg', quality));
+}
+
+async function storeImage(bookId, pending, title) {
+  const path = `images/${bookId}-${Date.now().toString(36)}.jpg`;
+  if (cfg.mode === 'github') {
+    await GH.put(path, await blobToB64(pending.full), `Photo for "${short(title)}"`);
+    await GH.put(thumbOf(path), await blobToB64(pending.thumb), `Thumbnail for "${short(title)}"`);
+  }
+  await cachePut(path, pending.full);
+  await cachePut(thumbOf(path), pending.thumb);
+  return path;
+}
+async function deleteImage(path) {
+  if (/^https?:/.test(path)) return;
+  if (cfg.mode === 'github') {
+    await GH.del(path, 'Remove photo').catch(() => {});
+    await GH.del(thumbOf(path), 'Remove thumbnail').catch(() => {});
+  }
+  if ('caches' in window) { const c = await caches.open(IMG_CACHE); c.delete(imgKey(path)); c.delete(imgKey(thumbOf(path))); }
+}
+
+/* ---------- formatting ---------- */
+const short = (s, n = 50) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+function money(n) {
+  if (n === null || n === undefined || n === '' || isNaN(n)) return '';
+  n = Number(n);
+  return (cfg.currency || '') + n.toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+}
+function fmtDate(d) {
+  if (!d) return '';
+  const t = new Date(d + 'T12:00:00');
+  return isNaN(t) ? d : t.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+const yearNum = y => { const m = String(y ?? '').match(/\d{3,4}/); return m ? +m[0] : null; };
+const SPINES = ['#6b2e2a', '#2c5040', '#2d3f5c', '#6a4a22', '#4a3557', '#3e4a2a', '#5b3a29'];
+const spine = s => { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return SPINES[h % SPINES.length]; };
+const firstImage = b => (b.images && b.images[0]) || b.cover_url || '';
+const cleanISBN = s => String(s || '').toUpperCase().replace(/[^0-9X]/g, '');
+
+/* ---------- rendering ---------- */
+const listEl = $('#list');
+let thumbObserver;
+
+function haystack(b) {
+  return norm([b.title, b.author, b.year, b.category, b.publisher, b.place, b.edition, b.binding, b.where, b.description,
+    b.comments, b.provenance, b.refs, b.location, b.language, b.isbn, cleanISBN(b.isbn)].join(' '));
+}
+
+function filtered() {
+  const books = state.db?.books || [];
+  const terms = norm($('#q').value).split(/\s+/).filter(Boolean);
+  const qIsbn = cleanISBN($('#q').value);
+  const cat = $('#f-cat').value;
+  let out = books.filter(b => {
+    if (cat && (b.category || '') !== cat) return false;
+    if (!terms.length) return true;
+    if (qIsbn.length >= 10 && cleanISBN(b.isbn) === qIsbn) return true;
+    const h = haystack(b);
+    return terms.every(t => h.includes(t));
+  });
+  const sort = $('#f-sort').value;
+  const by = {
+    acq_desc: (a, b) => (b.date_acquired || '').localeCompare(a.date_acquired || '') || (b.created || '').localeCompare(a.created || ''),
+    title: (a, b) => norm(a.title).localeCompare(norm(b.title)),
+    author: (a, b) => (!a.author - !b.author) || norm(a.author).localeCompare(norm(b.author)) || (yearNum(a.year) ?? 9999) - (yearNum(b.year) ?? 9999),
+    year_asc: (a, b) => (yearNum(a.year) ?? 9999) - (yearNum(b.year) ?? 9999),
+    year_desc: (a, b) => (yearNum(b.year) ?? -1) - (yearNum(a.year) ?? -1),
+    price_desc: (a, b) => (b.price ?? -1) - (a.price ?? -1),
+  }[sort];
+  return out.sort(by);
+}
+
+function render() {
+  const books = state.db?.books || [];
+
+  // stats
+  const spent = books.reduce((s, b) => s + (Number(b.price) || 0), 0);
+  const valued = books.filter(b => b.approx_value != null && b.approx_value !== '');
+  const value = valued.reduce((s, b) => s + Number(b.approx_value), 0);
+  $('#stats').innerHTML = state.db
+    ? `<b>${books.length}</b> book${books.length === 1 ? '' : 's'} · <b>${money(spent) || money(0)}</b> spent` + (valued.length ? ` · <b>${money(value)}</b> est. value` : '')
+    : '&nbsp;';
+
+  // category filter + datalists
+  const cats = [...new Set(books.map(b => b.category).filter(Boolean))].sort();
+  const sel = $('#f-cat'), cur = sel.value;
+  sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('');
+
+  const rows = filtered();
+  const q = $('#q').value.trim();
+  $('#count').textContent = state.db ? (rows.length === books.length ? `${books.length} books` : `${rows.length} of ${books.length} books`) : '';
+
+  if (!state.db) { listEl.innerHTML = ''; return; }
+  if (!books.length) {
+    listEl.innerHTML = `<div class="empty">No books yet.<br><button class="btn" onclick="openEdit()">Add your first book</button></div>`;
+    return;
+  }
+  if (!rows.length) {
+    const isbn = cleanISBN(q);
+    listEl.innerHTML = `<div class="empty">Nothing matches “${esc(q)}”.` +
+      (isbn.length >= 10 ? `<br>That ISBN is not in your collection.<br><button class="btn" onclick="addFromISBN('${isbn}')">Add it</button>` : '') + `</div>`;
+    return;
+  }
+
+  listEl.innerHTML = rows.map(b => {
+    const img = firstImage(b);
+    const sub = [b.author, b.year].filter(Boolean).join(' · ');
+    return `<button class="book" data-id="${esc(b.id)}">
+      <div class="thumb" style="background:${spine(b.category || b.title)}" ${img ? `data-img="${esc(img)}"` : ''}><span class="ph">${esc((b.category || b.title || '?').trim()[0] || '?')}</span></div>
+      <div class="meta">
+        <div class="t">${esc(b.title || 'Untitled')}</div>
+        ${sub ? `<div class="s">${esc(sub)}</div>` : ''}
+        <div class="w">${b.category ? `<span class="tag">${esc(b.category)}</span>` : ''}${esc([b.where, fmtDate(b.date_acquired)].filter(Boolean).join(' · '))}</div>
+      </div>
+      <div class="price">${money(b.price)}</div>
+    </button>`;
+  }).join('');
+
+  thumbObserver?.disconnect();
+  thumbObserver = new IntersectionObserver(entries => {
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      const el = en.target; thumbObserver.unobserve(el);
+      thumbURL(el.dataset.img).then(u => { el.innerHTML = `<img src="${esc(u)}" alt="" loading="lazy">`; }).catch(() => {});
+    }
+  }, { rootMargin: '300px' });
+  $$('.thumb[data-img]', listEl).forEach(el => thumbObserver.observe(el));
+}
+
+listEl.addEventListener('click', e => {
+  const card = e.target.closest('.book');
+  if (card) openView(card.dataset.id);
+});
+
+/* ---------- detail view ---------- */
+function openView(id) {
+  const b = state.db.books.find(x => x.id === id);
+  if (!b) return;
+  state.viewing = id;
+  const imgs = [...(b.images || []), ...(b.cover_url && !(b.images || []).length ? [b.cover_url] : [])];
+  const rows = FIELDS.filter(f => !['title', 'author', 'year'].includes(f.k)).map(f => {
+    let v = b[f.k];
+    if (v === undefined || v === null || v === '' || v === false) return '';
+    if (MONEY.has(f.k)) v = money(v);
+    else if (f.k === 'date_acquired') v = fmtDate(v);
+    else if (f.type === 'check') v = 'Yes';
+    return `<dt>${esc(f.label)}</dt><dd>${esc(v)}</dd>`;
+  }).join('');
+  $('#view-body').innerHTML = `
+    <div class="d-head"><div>
+      <div class="t">${esc(b.title || 'Untitled')}</div>
+      <div class="s">${esc([b.author, b.year].filter(Boolean).join(' · '))}</div>
+    </div></div>
+    ${imgs.length ? `<div class="gallery">${imgs.map((p, i) => `<button data-i="${i}" aria-label="View photo ${i + 1}"><img data-src="${esc(p)}" alt=""></button>`).join('')}</div>` : ''}
+    <dl class="kv">${rows}</dl>
+    <p style="font-size:.75rem;color:var(--muted);margin-top:18px">${b.updated ? 'Last edited ' + fmtDate(b.updated.slice(0, 10)) : ''}</p>`;
+  $$('#view-body img[data-src]').forEach(im => thumbURL(im.dataset.src).then(u => im.src = u).catch(() => {}));
+  $$('#view-body .gallery button').forEach(btn => btn.onclick = () => openLightbox(imgs, +btn.dataset.i));
+  showDlg('#dlg-view');
+}
+$('#view-edit').onclick = () => { closeDlg('#dlg-view'); openEdit(state.viewing); };
+$('#view-del').onclick = async () => {
+  const b = state.db.books.find(x => x.id === state.viewing);
+  if (!b || !confirm(`Delete “${short(b.title, 80)}” from your collection?`)) return;
+  const btn = $('#view-del'); btn.disabled = true; btn.textContent = 'Deleting…';
+  try {
+    await commit(remove(b.id), `Delete "${short(b.title)}"`);
+    for (const p of b.images || []) await deleteImage(p);
+    closeDlg('#dlg-view');
+    toast('Deleted');
+  } catch (e) { toast(e.message, { error: true }); }
+  finally { btn.disabled = false; btn.textContent = 'Delete'; }
+};
+
+/* ---------- lightbox ---------- */
+let lb = { list: [], i: 0 };
+function openLightbox(list, i) { lb = { list, i }; showLB(); showDlg('#dlg-img'); }
+function showLB() {
+  $('#lb-n').textContent = `${lb.i + 1} / ${lb.list.length}`;
+  $('#lb-img').removeAttribute('src');
+  imageURL(lb.list[lb.i]).then(u => $('#lb-img').src = u).catch(e => toast(e.message, { error: true }));
+}
+$('#lb-prev').onclick = () => { lb.i = (lb.i - 1 + lb.list.length) % lb.list.length; showLB(); };
+$('#lb-next').onclick = () => { lb.i = (lb.i + 1) % lb.list.length; showLB(); };
+
+/* ---------- edit form ---------- */
+function datalistValues(k, extra = []) {
+  const vals = new Set(extra);
+  for (const b of state.db?.books || []) if (b[k]) vals.add(String(b[k]));
+  return [...vals].filter(Boolean).sort((a, b) => a.localeCompare(b));
+}
+
+function fieldHTML(f, v) {
+  const id = `f_${f.k}`;
+  const ph = f.ph ? ` placeholder="${esc(f.ph)}"` : '';
+  let input;
+  if (f.type === 'textarea') input = `<textarea id="${id}" rows="${f.rows || 3}"${ph}>${esc(v)}</textarea>`;
+  else if (f.type === 'select') input = `<select id="${id}">${f.opts.map(o => `<option${o === (v || '') ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  else if (f.type === 'check') return `<div class="f check half"><input type="checkbox" id="${id}"${v ? ' checked' : ''}><label for="${id}">${esc(f.label)}</label></div>`;
+  else if (f.type === 'number') input = `<input id="${id}" type="text" inputmode="decimal" value="${esc(v ?? '')}"${ph}>`;
+  else if (f.type === 'date') input = `<input id="${id}" type="date" value="${esc(v)}">`;
+  else if (f.isbn) input = `<div class="isbn-row"><input id="${id}" inputmode="numeric" value="${esc(v)}" placeholder="Scan or type; optional for older books"><button type="button" class="btn ghost small" id="isbn-scan">Scan</button><button type="button" class="btn ghost small" id="isbn-look">Look up</button></div>`;
+  else input = `<input id="${id}" value="${esc(v)}"${f.list ? ` list="dl_${f.k}"` : ''}${ph}>`;
+  const dl = f.list ? `<datalist id="dl_${f.k}">${datalistValues(f.k, f.opts).map(o => `<option value="${esc(o)}">`).join('')}</datalist>` : '';
+  return `<div class="f${f.half ? ' half' : ''}"><label for="${id}">${esc(f.label)}</label>${input}${dl}</div>`;
+}
+
+function openEdit(id, preset) {
+  const existing = id ? state.db.books.find(b => b.id === id) : null;
+  const b = existing ? structuredClone(existing) : { id: newId(), date_acquired: today(), ...(preset || {}) };
+  state.form = { isNew: !existing, book: b, images: [...(b.images || [])], pending: [], removed: [], cover_url: b.cover_url || '' };
+  $('#edit-title').textContent = existing ? 'Edit book' : 'Add book';
+  $('#edit-status').textContent = '';
+
+  const html = SECTIONS.map(([sec, label], i) => {
+    const fs = FIELDS.filter(f => f.sec === sec);
+    const hasData = fs.some(f => b[f.k] !== undefined && b[f.k] !== null && b[f.k] !== '' && b[f.k] !== false);
+    const open = sec === 'basic' || sec === 'acq' || hasData;
+    return `<details class="sec"${open ? ' open' : ''}><summary>${label}</summary><div class="grid">${fs.map(f => fieldHTML(f, b[f.k])).join('')}</div></details>`;
+  }).join('');
+  $('#edit-form').innerHTML = `<div class="warn" id="dup-warn"></div>${html}
+    <details class="sec" open><summary>Photos</summary><div class="imgs" id="form-imgs"></div></details>`;
+  renderFormImages();
+
+  $('#isbn-scan').onclick = async () => { const code = await scanISBN(); if (code) { $('#f_isbn').value = code; lookupISBN(); } };
+  $('#isbn-look').onclick = () => lookupISBN();
+  $('#f_title').addEventListener('input', debounce(checkDuplicates, 300));
+  $('#f_isbn').addEventListener('change', checkDuplicates);
+  checkDuplicates();
+  showDlg('#dlg-edit');
+  if (!existing && !preset) setTimeout(() => $('#f_title').focus(), 50);
+}
+
+function renderFormImages() {
+  const F = state.form;
+  const items = [
+    ...F.images.map((p, i) => ({ kind: 'saved', i, src: p })),
+    ...F.pending.map((p, i) => ({ kind: 'pending', i, src: p.url })),
+  ];
+  const cover = F.cover_url ? `<div class="im"><img src="${esc(F.cover_url)}" alt=""><button type="button" data-kind="cover" aria-label="Remove cover">×</button><span class="lbl">online cover</span></div>` : '';
+  $('#form-imgs').innerHTML = items.map(it =>
+    `<div class="im"><img data-src="${esc(it.src)}" alt=""><button type="button" data-kind="${it.kind}" data-i="${it.i}" aria-label="Remove photo">×</button>${it.kind === 'pending' ? '<span class="lbl">not saved yet</span>' : ''}</div>`
+  ).join('') + cover +
+    `<button type="button" class="add" id="add-cam"><span>📷</span>Take photo</button>
+     <button type="button" class="add" id="add-file"><span>＋</span>Choose photos</button>`;
+  $$('#form-imgs img[data-src]').forEach(im => {
+    const s = im.dataset.src;
+    (s.startsWith('blob:') ? Promise.resolve(s) : thumbURL(s)).then(u => im.src = u).catch(() => {});
+  });
+  $$('#form-imgs .im button').forEach(btn => btn.onclick = () => {
+    const k = btn.dataset.kind, i = +btn.dataset.i;
+    if (k === 'cover') F.cover_url = '';
+    else if (k === 'saved') F.removed.push(...F.images.splice(i, 1));
+    else F.pending.splice(i, 1);
+    renderFormImages();
+  });
+  $('#add-cam').onclick = () => $('#file-cam').click();
+  $('#add-file').onclick = () => $('#file-pick').click();
+}
+
+async function addFiles(files) {
+  if (!state.form || !files.length) return;
+  $('#edit-status').textContent = 'Preparing photos…';
+  for (const file of files) {
+    try {
+      const full = await shrink(file, 1800, 0.85);
+      const thumb = await shrink(file, 320, 0.75);
+      state.form.pending.push({ full, thumb, url: URL.createObjectURL(thumb) });
+    } catch (e) { toast(e.message, { error: true }); }
+  }
+  $('#edit-status').textContent = '';
+  renderFormImages();
+}
+$('#file-pick').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+$('#file-cam').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+
+function readForm() {
+  const b = { id: state.form.book.id, created: state.form.book.created || new Date().toISOString() };
+  for (const f of FIELDS) {
+    const el = $(`#f_${f.k}`);
+    if (f.type === 'check') { if (el.checked) b[f.k] = true; continue; }
+    let v = el.value.trim();
+    if (!v) continue;
+    if (f.type === 'number') {
+      const n = parseFloat(v.replace(/[^0-9.\-]/g, ''));
+      if (isNaN(n)) continue;
+      v = n;
+    }
+    b[f.k] = v;
+  }
+  if (b.isbn) b.isbn = cleanISBN(b.isbn);
+  if (state.form.cover_url) b.cover_url = state.form.cover_url;
+  b.updated = new Date().toISOString();
+  return b;
+}
+
+$('#edit-save').onclick = async () => {
+  const F = state.form;
+  const b = readForm();
+  if (!b.title) { toast('Please enter a title', { error: true }); $('#f_title').focus(); return; }
+  const btn = $('#edit-save'); btn.disabled = true;
+  const status = $('#edit-status');
+  try {
+    while (F.pending.length) {
+      status.textContent = `Uploading photo (${F.pending.length} left)…`;
+      F.images.push(await storeImage(b.id, F.pending[0], b.title));
+      F.pending.shift();
+    }
+    if (F.images.length) b.images = [...F.images];
+    status.textContent = 'Saving…';
+    await commit(upsert(b), `${F.isNew ? 'Add' : 'Update'} "${short(b.title)}"`);
+    for (const p of F.removed) await deleteImage(p);
+    closeDlg('#dlg-edit', true);
+    toast(F.isNew ? 'Book added' : 'Saved');
+    if (!F.isNew && state.viewing === b.id) openView(b.id);
+  } catch (e) {
+    status.textContent = '';
+    toast(e.message, { error: true });
+    renderFormImages();
+  } finally { btn.disabled = false; }
+};
+
+function checkDuplicates() {
+  const F = state.form; if (!F) return;
+  const t = norm($('#f_title').value).replace(/[^a-z0-9 ]/g, '').trim();
+  const isbn = cleanISBN($('#f_isbn').value);
+  const others = (state.db?.books || []).filter(b => b.id !== F.book.id);
+  const hits = others.filter(b =>
+    (isbn && cleanISBN(b.isbn) === isbn) ||
+    (t.length >= 6 && norm(b.title).replace(/[^a-z0-9 ]/g, '').includes(t)));
+  $('#dup-warn').innerHTML = hits.length
+    ? `Already in your collection: ${hits.slice(0, 3).map(b => `<b>${esc(short(b.title, 60))}</b>${b.year ? ' (' + esc(b.year) + ')' : ''}`).join('; ')}${hits.length > 3 ? ` and ${hits.length - 3} more` : ''}`
+    : '';
+}
+
+/* ---------- ISBN lookup (Open Library, then Google Books) ---------- */
+function surnameFirst(name) {
+  name = String(name || '').trim();
+  if (!name || name.includes(',')) return name;
+  const parts = name.split(/\s+/);
+  return parts.length < 2 ? name : `${parts.pop()}, ${parts.join(' ')}`;
+}
+async function lookupISBN() {
+  const isbn = cleanISBN($('#f_isbn').value);
+  if (isbn.length !== 10 && isbn.length !== 13) { toast('Enter a 10 or 13 digit ISBN first', { error: true }); return; }
+  const btn = $('#isbn-look'); btn.disabled = true; btn.textContent = 'Looking…';
+  let info = null;
+  try {
+    const r = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
+    const d = (await r.json())[`ISBN:${isbn}`];
+    if (d) info = {
+      title: [d.title, d.subtitle].filter(Boolean).join(': '),
+      author: (d.authors || []).map(a => surnameFirst(a.name)).join('; '),
+      year: yearNum(d.publish_date) ? String(yearNum(d.publish_date)) : '',
+      publisher: (d.publishers || []).map(p => p.name).join('; '),
+      place: (d.publish_places || []).map(p => p.name).join('; '),
+      pages: d.number_of_pages ? String(d.number_of_pages) : '',
+      cover_url: d.cover?.large || d.cover?.medium || '',
+    };
+  } catch {}
+  if (!info || !info.title) {
+    try {
+      const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);
+      const v = (await r.json()).items?.[0]?.volumeInfo;
+      if (v) info = {
+        title: [v.title, v.subtitle].filter(Boolean).join(': '),
+        author: (v.authors || []).map(surnameFirst).join('; '),
+        year: yearNum(v.publishedDate) ? String(yearNum(v.publishedDate)) : '',
+        publisher: v.publisher || '',
+        pages: v.pageCount ? String(v.pageCount) : '',
+        language: v.language || '',
+        cover_url: (v.imageLinks?.thumbnail || '').replace(/^http:/, 'https:'),
+      };
+    } catch {}
+  }
+  btn.disabled = false; btn.textContent = 'Look up';
+  if (!info || !info.title) { toast('No details found for that ISBN; fill them in by hand.'); return; }
+  let filled = 0;
+  for (const [k, v] of Object.entries(info)) {
+    if (!v) continue;
+    if (k === 'cover_url') { if (!state.form.cover_url && !state.form.images.length) { state.form.cover_url = v; filled++; } continue; }
+    const el = $(`#f_${k}`);
+    if (el && !el.value.trim()) { el.value = v; filled++; el.closest('details').open = true; }
+  }
+  renderFormImages(); checkDuplicates();
+  toast(filled ? `Filled in ${filled} field${filled === 1 ? '' : 's'}. Please check them.` : 'Found it, but your fields are already filled in.');
+}
+
+/* ---------- barcode scanner ---------- */
+let detectorP = null;
+function getDetector() {
+  if (!detectorP) detectorP = (async () => {
+    try {
+      if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('ean_13'))
+        return new BarcodeDetector({ formats: ['ean_13'] });
+    } catch {}
+    const mod = await import('https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/ponyfill/+esm');
+    return new mod.BarcodeDetector({ formats: ['ean_13'] });
+  })();
+  detectorP.catch(() => detectorP = null);
+  return detectorP;
+}
+function validISBN13(s) {
+  if (!/^97[89]\d{10}$/.test(s)) return false;
+  const sum = [...s.slice(0, 12)].reduce((a, d, i) => a + (+d) * (i % 2 ? 3 : 1), 0);
+  return (10 - sum % 10) % 10 === +s[12];
+}
+
+function scanISBN() {
+  return new Promise(resolve => {
+    const dlg = $('#dlg-scan'), video = $('#scan-video'), msg = $('#scan-msg');
+    let stream = null, done = false, timer = null;
+    const finish = code => {
+      if (done) return; done = true;
+      clearTimeout(timer);
+      stream?.getTracks().forEach(t => t.stop());
+      video.srcObject = null;
+      dlg.removeEventListener('close', onClose);
+      if (dlg.open) dlg.close();
+      resolve(code);
+    };
+    const onClose = () => finish(null);
+    dlg.addEventListener('close', onClose);
+    $('#scan-manual').value = '';
+    $('#scan-use').onclick = () => {
+      const v = cleanISBN($('#scan-manual').value);
+      if (v.length === 10 || v.length === 13) finish(v); else toast('That is not a 10 or 13 digit ISBN', { error: true });
+    };
+    $('#scan-manual').onkeydown = e => { if (e.key === 'Enter') $('#scan-use').click(); };
+    msg.textContent = 'Starting camera…';
+    showDlg('#dlg-scan');
+
+    (async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('No camera available here. Type the ISBN instead.');
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        if (done) { stream.getTracks().forEach(t => t.stop()); return; }
+        video.srcObject = stream;
+        await video.play();
+        msg.textContent = 'Loading scanner…';
+        const det = await getDetector();
+        msg.textContent = 'Line up the barcode on the back cover';
+        const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const tick = async () => {
+          if (done) return;
+          try {
+            if (video.videoWidth) {
+              canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+              ctx.drawImage(video, 0, 0);
+              const codes = await det.detect(canvas);
+              const hit = codes.map(c => c.rawValue).find(validISBN13);
+              if (hit) { navigator.vibrate?.(80); finish(hit); return; }
+            }
+          } catch {}
+          timer = setTimeout(tick, 180);
+        };
+        tick();
+      } catch (e) {
+        msg.textContent = e.name === 'NotAllowedError' ? 'Camera permission was denied. Type the ISBN instead.' : (e.message || 'Camera unavailable');
+      }
+    })();
+  });
+}
+
+$('#scan-search').onclick = async () => {
+  const code = await scanISBN();
+  if (!code) return;
+  $('#q').value = code;
+  render();
+  const owned = (state.db?.books || []).filter(b => cleanISBN(b.isbn) === code);
+  if (owned.length === 1) openView(owned[0].id);
+  else if (!owned.length) toast('Not in your collection', { action: { label: 'Add it', fn: () => addFromISBN(code) } });
+};
+function addFromISBN(isbn) {
+  openEdit(null, { isbn });
+  lookupISBN();
+}
+
+/* ---------- settings ---------- */
+function openSettings(firstRun) {
+  $$('input[name=mode]').forEach(r => r.checked = r.value === (cfg.mode || 'github'));
+  $('#s-owner').value = cfg.owner; $('#s-repo').value = cfg.repo; $('#s-token').value = cfg.token;
+  $('#s-branch').value = cfg.branch; $('#s-path').value = cfg.path; $('#s-cur').value = cfg.currency;
+  $('#s-status').textContent = '';
+  $('#s-cancel').style.display = firstRun ? 'none' : '';
+  $('#dlg-settings .x').style.display = firstRun ? 'none' : '';
+  syncModeUI();
+  showDlg('#dlg-settings');
+}
+function syncModeUI() {
+  const m = $('input[name=mode]:checked')?.value;
+  $('#gh-fields').style.display = m === 'github' ? '' : 'none';
+  $('#s-save').textContent = m === 'github' ? 'Save & connect' : 'Save';
+}
+$$('input[name=mode]').forEach(r => r.onchange = syncModeUI);
+
+$('#s-save').onclick = async () => {
+  const mode = $('input[name=mode]:checked').value;
+  const next = {
+    ...cfg, mode,
+    owner: $('#s-owner').value.trim(), repo: $('#s-repo').value.trim(),
+    token: $('#s-token').value.trim(), branch: $('#s-branch').value.trim(),
+    path: $('#s-path').value.trim() || 'books.json', currency: $('#s-cur').value,
+  };
+  const st = $('#s-status');
+  if (mode === 'github') {
+    if (!next.owner || !next.repo || !next.token) { st.textContent = 'Fill in username, repository and token.'; return; }
+    const prev = cfg; cfg = next;
+    st.textContent = 'Connecting…';
+    try {
+      const { data } = await GH.loadData();
+      if (!data) {
+        if (!confirm(`${next.path} does not exist in ${next.owner}/${next.repo} yet. Create an empty book database there?`)) { cfg = prev; st.textContent = ''; return; }
+        const db = emptyDB();
+        await GH.put(next.path, b64EncodeText(JSON.stringify(db, null, 2) + '\n'), 'Create book database');
+      }
+    } catch (e) { cfg = prev; st.textContent = ''; toast(e.message, { error: true }); return; }
+  }
+  const changedSource = cfgKey() !== (() => { const c = cfg; cfg = next; const k = cfgKey(); cfg = c; return k; })();
+  cfg = next; saveCfg();
+  closeDlg('#dlg-settings', true);
+  if (changedSource) { state.db = null; imgPromises.clear(); }
+  await refresh();
+  render();
+};
+
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('#exp-json').onclick = () => download(`books_${today()}.json`, JSON.stringify(state.db || emptyDB(), null, 2), 'application/json');
+$('#exp-csv').onclick = () => {
+  const cols = ['id', ...FIELDS.map(f => f.k), 'images', 'cover_url', 'created', 'updated'];
+  const cell = v => { v = Array.isArray(v) ? v.join(' | ') : (v ?? ''); v = String(v); return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const lines = [cols.join(','), ...(state.db?.books || []).map(b => cols.map(c => cell(b[c])).join(','))];
+  download(`books_${today()}.csv`, '﻿' + lines.join('\r\n'), 'text/csv');
+};
+$('#clear-cache').onclick = async () => {
+  if ('caches' in window) await caches.delete(IMG_CACHE);
+  imgPromises.clear();
+  toast('Photo cache cleared');
+};
+
+/* ---------- dialogs, toast, misc ---------- */
+function showDlg(sel) { const d = $(sel); if (!d.open) d.showModal(); }
+function closeDlg(sel, force) {
+  const d = $(sel);
+  if (!force && sel === '#dlg-edit' && state.form && (state.form.pending.length) && !confirm('Discard the photos you added?')) return;
+  if (d.open) d.close();
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-close]');
+  if (c) closeDlg('#' + c.closest('dialog').id);
+});
+$$('dialog').forEach(d => d.addEventListener('cancel', e => {
+  if (d.id === 'dlg-settings' && !cfg.mode) e.preventDefault();
+}));
+
+let toastTimer;
+function toast(msg, opts = {}) {
+  const t = $('#toast');
+  t.className = 'on' + (opts.error ? ' err' : '');
+  t.innerHTML = `<span>${esc(msg)}</span>` + (opts.action ? `<button>${esc(opts.action.label)}</button>` : '');
+  if (opts.action) t.querySelector('button').onclick = () => { t.className = ''; opts.action.fn(); };
+  // Toasts must sit above open modal dialogs, which live in the top layer.
+  const top = [...document.querySelectorAll('dialog[open]')].pop();
+  (top || document.body).appendChild(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = '', opts.action ? 6000 : opts.error ? 5000 : 2200);
+}
+function setSync(text, err) { const s = $('#sync'); s.textContent = text; s.classList.toggle('err', !!err); }
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+$('#q').addEventListener('input', debounce(render, 120));
+$('#f-cat').onchange = render;
+$('#f-sort').onchange = () => { localStorage.setItem('books.sort', $('#f-sort').value); render(); };
+$('#fab').onclick = () => openEdit();
+$('#btn-settings').onclick = () => openSettings(false);
+$('#btn-refresh').onclick = () => refresh();
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !e.target.closest('input,textarea,select') && !document.querySelector('dialog[open]')) { e.preventDefault(); $('#q').focus(); }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && cfg.mode && Date.now() - state.lastSync > 60000 && !document.querySelector('dialog[open]')) refresh(true);
+});
+
+/* ---------- start ---------- */
+(function start() {
+  const s = localStorage.getItem('books.sort'); if (s) $('#f-sort').value = s;
+  if (!cfg.mode) { render(); openSettings(true); return; }
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (c && c.cfgKey === cfgKey()) { state.db = c.db; render(); setSync('Saved copy'); }
+  } catch {}
+  refresh(true);
+})();
+</script>
+</body>
+</html>
