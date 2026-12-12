@@ -51,6 +51,11 @@ button { cursor: pointer; }
 #q-clear:hover { background: #cbbfa6; }
 .search-wrap.has-text #q-clear { display: inline-flex; }
 #scan-search { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: none; padding: 6px 8px; color: var(--green2); }
+.chips { display: flex; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line2); background: var(--surface2); color: var(--muted); border-radius: 18px; padding: 8px 12px; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+.chip svg { width: 13px; height: 13px; }
+.chip.signed[aria-pressed="true"] { background: #f3e2df; color: #8a2f28; border-color: #d9b3ad; }
+.chip.first[aria-pressed="true"] { background: #f5ead0; color: #7a5a14; border-color: #e2cc93; }
 #controls select { padding: 9px 10px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--surface2); font-size: 14px; max-width: 46vw; }
 #count { font-size: .8rem; color: var(--muted); padding: 10px 20px 0; }
 
@@ -223,6 +228,10 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
     <option value="acq_desc">Recently acquired</option>
     <option value="price_desc">Price, high–low</option>
   </select>
+  <div class="chips" role="group" aria-label="Show only">
+    <button type="button" class="chip signed" id="f-signed" aria-pressed="false" title="Show only signed / inscribed books">Signed</button>
+    <button type="button" class="chip first" id="f-first" aria-pressed="false" title="Show only first editions">1st ed.</button>
+  </div>
 </div>
 <div id="count"></div>
 <main id="list"></main>
@@ -625,8 +634,12 @@ function filtered() {
   const terms = norm($('#q').value).split(/\s+/).filter(Boolean);
   const qIsbn = cleanISBN($('#q').value);
   const cat = $('#f-cat').value;
+  const onlySigned = $('#f-signed').getAttribute('aria-pressed') === 'true';
+  const onlyFirst = $('#f-first').getAttribute('aria-pressed') === 'true';
   let out = books.filter(b => {
     if (cat && (b.category || '') !== cat) return false;
+    if (onlySigned && !b.signed) return false;
+    if (onlyFirst && !b.first_edition) return false;
     if (!terms.length) return true;
     if (qIsbn.length >= 10 && cleanISBN(b.isbn) === qIsbn) return true;
     const h = haystack(b);
@@ -675,7 +688,9 @@ function render() {
   }
   if (!rows.length) {
     const isbn = cleanISBN(q);
-    listEl.innerHTML = `<div class="empty">Nothing matches “${esc(q)}”.` +
+    const chipsOn = ['f-signed', 'f-first'].filter(id => $('#' + id).getAttribute('aria-pressed') === 'true').map(id => $('#' + id).textContent.trim());
+    const why = q ? `Nothing matches “${esc(q)}”` : 'No books match these filters';
+    listEl.innerHTML = `<div class="empty">${why}${chipsOn.length ? ` with <b>${esc(chipsOn.join(' + '))}</b> on` : ''}.` +
       (isbn.length >= 10 ? `<br>That ISBN is not in your collection.<br><button class="btn" onclick="addFromISBN('${isbn}')">Add it</button>` : '') + `</div>`;
     return;
   }
@@ -1169,6 +1184,14 @@ $('#q').addEventListener('input', debounce(render, 120));
 $('#q').addEventListener('keydown', e => { if (e.key === 'Escape' && $('#q').value) { e.preventDefault(); clearSearch(); } });
 $('#q-clear').onclick = clearSearch;
 $('#f-cat').onchange = render;
+// "Signed" and "1st ed." toggles; with both on, only signed first editions are shown.
+$('#f-signed').insertAdjacentHTML('afterbegin', ICON_PEN);
+$('#f-first').insertAdjacentHTML('afterbegin', ICON_STAR);
+['#f-signed', '#f-first'].forEach(sel => $(sel).onclick = () => {
+  const b = $(sel);
+  b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+  render();
+});
 $('#f-sort').onchange = () => { localStorage.setItem('books.sort2', $('#f-sort').value); render(); };
 $('#fab').onclick = () => openEdit();
 $('#btn-settings').onclick = () => openSettings(false);
