@@ -44,8 +44,12 @@ button { cursor: pointer; }
 /* controls */
 #controls { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; box-shadow: var(--shadow); }
 .search-wrap { position: relative; flex: 1 1 260px; display: flex; }
-#q { width: 100%; padding: 9px 44px 9px 12px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--surface2); font-size: 16px; }
+#q { width: 100%; padding: 9px 84px 9px 12px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--surface2); font-size: 16px; }
 #q:focus, .f input:focus, .f select:focus, .f textarea:focus, #controls select:focus { outline: 2px solid rgba(44,80,64,.35); border-color: var(--green2); }
+#q::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+#q-clear { position: absolute; right: 44px; top: 50%; transform: translateY(-50%); border: 0; background: #d9cfba; color: #4a4033; width: 26px; height: 26px; border-radius: 13px; display: none; align-items: center; justify-content: center; font-size: 1.05rem; line-height: 1; padding: 0; }
+#q-clear:hover { background: #cbbfa6; }
+.search-wrap.has-text #q-clear { display: inline-flex; }
 #scan-search { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: none; padding: 6px 8px; color: var(--green2); }
 #controls select { padding: 9px 10px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--surface2); font-size: 14px; max-width: 46vw; }
 #count { font-size: .8rem; color: var(--muted); padding: 10px 20px 0; }
@@ -56,7 +60,9 @@ button { cursor: pointer; }
 .book:hover { border-color: var(--line2); }
 .thumb { flex: 0 0 62px; height: 84px; border-radius: 3px; overflow: hidden; background: #6b2e2a; display: flex; align-items: center; justify-content: center; position: relative; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.thumb .ph { font-family: var(--serif); color: rgba(255,240,210,.85); font-size: 1.5rem; }
+.thumb .ph { font-family: var(--serif); color: rgba(255,240,210,.88); font-size: 1.5rem; letter-spacing: .02em; }
+.thumb .ph.n2 { font-size: 1.2rem; }
+.thumb .ph.n3 { font-size: .98rem; }
 .thumb .ph::before, .thumb .ph::after { content: ""; position: absolute; left: 8px; right: 8px; height: 2px; background: rgba(227,199,125,.55); }
 .thumb .ph::before { top: 12px; } .thumb .ph::after { bottom: 12px; }
 .meta { flex: 1; min-width: 0; }
@@ -196,6 +202,7 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 <div id="controls">
   <div class="search-wrap">
     <input id="q" type="search" placeholder="Search title, author, ISBN, notes…" autocomplete="off" aria-label="Search">
+    <button id="q-clear" type="button" title="Clear search" aria-label="Clear search">×</button>
     <button id="scan-search" title="Scan a barcode to check whether you own it" aria-label="Scan barcode">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
     </button>
@@ -581,6 +588,19 @@ function badges(b, full) {
   if (b.first_edition) out.push(`<span class="badge first" title="First edition">${ICON_STAR}${full ? 'First edition' : '1st ed.'}</span>`);
   return out.length ? `<span class="badges">${out.join('')}</span>` : '';
 }
+// Book icon letters: the initial of each author's surname ("Gaiman, Neil & Terry Pratchett" -> GP),
+// up to three. Books with no author use the first letter of the title (ignoring "The", "A", ...).
+function monogram(b) {
+  const parts = String(b.author || '').replace(/\bet al\.?/gi, '').split(/\s*(?:&|;|\band\b)\s*/i);
+  const initials = parts.map(p => {
+    p = p.trim();
+    if (!p) return '';
+    const surname = p.includes(',') ? p.split(',')[0] : p.split(/\s+/).pop();
+    return (surname.match(/\p{L}/u) || [''])[0].toUpperCase();
+  }).filter(Boolean);
+  if (initials.length) return initials.slice(0, 3).join('');
+  return (sortTitle(b.title).match(/[a-z0-9]/) || ['?'])[0].toUpperCase();
+}
 const cleanISBN = s => String(s || '').toUpperCase().replace(/[^0-9X]/g, '');
 
 /* ---------- rendering ---------- */
@@ -657,7 +677,7 @@ function render() {
     const img = firstImage(b);
     const sub = [b.author, b.year].filter(Boolean).join(' · ');
     return `<button class="book" data-id="${esc(b.id)}">
-      <div class="thumb" style="background:${spine(b.category || b.title)}" ${img ? `data-img="${esc(img)}"` : ''}><span class="ph">${esc((b.category || b.title || '?').trim()[0] || '?')}</span></div>
+      <div class="thumb" style="background:${spine(b.category || b.title)}" ${img ? `data-img="${esc(img)}"` : ''}>${(m => `<span class="ph n${m.length}">${esc(m)}</span>`)(monogram(b))}</div>
       <div class="meta">
         <div class="t">${esc(b.title || 'Untitled')}</div>
         ${sub || badges(b) ? `<div class="s">${esc(sub)}${badges(b)}</div>` : ''}
@@ -1018,6 +1038,7 @@ $('#scan-search').onclick = async () => {
   const code = await scanISBN();
   if (!code) return;
   $('#q').value = code;
+  syncClear();
   render();
   const owned = (state.db?.books || []).filter(b => cleanISBN(b.isbn) === code);
   if (owned.length === 1) openView(owned[0].id);
@@ -1125,7 +1146,12 @@ function toast(msg, opts = {}) {
 function setSync(text, err) { const s = $('#sync'); s.textContent = text; s.classList.toggle('err', !!err); }
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
+const syncClear = () => $('.search-wrap').classList.toggle('has-text', !!$('#q').value);
+function clearSearch() { $('#q').value = ''; syncClear(); render(); $('#q').focus(); }
+$('#q').addEventListener('input', syncClear);
 $('#q').addEventListener('input', debounce(render, 120));
+$('#q').addEventListener('keydown', e => { if (e.key === 'Escape' && $('#q').value) { e.preventDefault(); clearSearch(); } });
+$('#q-clear').onclick = clearSearch;
 $('#f-cat').onchange = render;
 $('#f-sort').onchange = () => { localStorage.setItem('books.sort2', $('#f-sort').value); render(); };
 $('#fab').onclick = () => openEdit();
