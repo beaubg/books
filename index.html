@@ -608,11 +608,10 @@ function render() {
   const books = state.db?.books || [];
 
   // stats
-  const spent = books.reduce((s, b) => s + (Number(b.price) || 0), 0);
   const valued = books.filter(b => b.approx_value != null && b.approx_value !== '');
   const value = valued.reduce((s, b) => s + Number(b.approx_value), 0);
   $('#stats').innerHTML = state.db
-    ? `<b>${books.length}</b> book${books.length === 1 ? '' : 's'} · <b>${money(spent) || money(0)}</b> spent` + (valued.length ? ` · <b>${money(value)}</b> est. value` : '')
+    ? `<b>${books.length}</b> book${books.length === 1 ? '' : 's'} ` + (valued.length ? ` · <b>${money(value)}</b> est. value` : '')
     : '&nbsp;';
 
   // category filter + datalists
