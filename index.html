@@ -148,8 +148,15 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .imgs { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 14px 14px; }
 .imgs .im { position: relative; width: 84px; height: 110px; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); background: var(--surface2); }
 .imgs .im img { width: 100%; height: 100%; object-fit: cover; }
-.imgs .im button { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 12px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: .9rem; line-height: 1; }
-.imgs .im .lbl { position: absolute; left: 0; right: 0; bottom: 0; font-size: .62rem; background: rgba(0,0,0,.55); color: #fff; text-align: center; padding: 1px; }
+.imgs .im .rm { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 12px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: .9rem; line-height: 1; }
+.imgs .im .lbl { position: absolute; left: 0; right: 0; bottom: 0; font-size: .62rem; background: rgba(0,0,0,.55); color: #fff; text-align: center; padding: 3px 1px; }
+.imgs .im .new { position: absolute; top: 4px; left: 4px; font-size: .58rem; font-weight: 700; background: var(--green2); color: #fff; border-radius: 6px; padding: 1px 5px; text-transform: uppercase; letter-spacing: .04em; }
+.imgs .im.is-cover { border: 2px solid var(--gold); }
+.imgs .im.is-cover .lbl { background: var(--gold); color: var(--green); font-weight: 700; }
+.imgs .im .mk { position: absolute; left: 0; right: 0; bottom: 0; border: 0; font-size: .64rem; font-weight: 600; background: rgba(0,0,0,.55); color: #fff; padding: 4px 1px; }
+.imgs .im .mk:hover { background: rgba(0,0,0,.75); }
+.imgs-hint { font-size: .78rem; color: var(--muted); padding: 0 14px 12px; margin-top: -6px; }
+.imgs-hint:empty { display: none; }
 .imgs .add { width: 84px; height: 110px; border: 2px dashed var(--line2); border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); font-size: .78rem; background: none; gap: 2px; }
 .imgs .add span { font-size: 1.6rem; line-height: 1; }
 
@@ -544,7 +551,7 @@ async function shrink(file, max, quality) {
 }
 
 async function storeImage(bookId, pending, title) {
-  const path = `images/${bookId}-${Date.now().toString(36)}.jpg`;
+  const path = `images/${bookId}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`;
   if (cfg.mode === 'github') {
     await GH.put(path, await blobToB64(pending.full), `Photo for "${short(title)}"`);
     await GH.put(thumbOf(path), await blobToB64(pending.thumb), `Thumbnail for "${short(title)}"`);
@@ -780,7 +787,7 @@ function fieldHTML(f, v) {
 function openEdit(id, preset) {
   const existing = id ? state.db.books.find(b => b.id === id) : null;
   const b = existing ? structuredClone(existing) : { id: newId(), date_acquired: today(), ...(preset || {}) };
-  state.form = { isNew: !existing, book: b, images: [...(b.images || [])], pending: [], removed: [], cover_url: b.cover_url || '' };
+  state.form = { isNew: !existing, book: b, photos: (b.images || []).map(path => ({ path })), removed: [], cover_url: b.cover_url || '' };
   $('#edit-title').textContent = existing ? 'Edit book' : 'Add book';
   $('#edit-status').textContent = '';
 
@@ -791,7 +798,7 @@ function openEdit(id, preset) {
     return `<details class="sec"${open ? ' open' : ''}><summary>${label}</summary><div class="grid">${fs.map(f => fieldHTML(f, b[f.k])).join('')}</div></details>`;
   }).join('');
   $('#edit-form').innerHTML = `<div class="warn" id="dup-warn"></div>${html}
-    <details class="sec" open><summary>Photos</summary><div class="imgs" id="form-imgs"></div></details>`;
+    <details class="sec" open><summary>Photos</summary><div class="imgs" id="form-imgs"></div><div class="imgs-hint" id="imgs-hint"></div></details>`;
   renderFormImages();
 
   $('#isbn-scan').onclick = async () => { const code = await scanISBN(); if (code) { $('#f_isbn').value = code; lookupISBN(); } };
@@ -805,13 +812,15 @@ function openEdit(id, preset) {
 
 function renderFormImages() {
   const F = state.form;
-  const items = [
-    ...F.images.map((p, i) => ({ kind: 'saved', i, src: p })),
-    ...F.pending.map((p, i) => ({ kind: 'pending', i, src: p.url })),
-  ];
-  const cover = F.cover_url ? `<div class="im"><img src="${esc(F.cover_url)}" alt=""><button type="button" data-kind="cover" aria-label="Remove cover">×</button><span class="lbl">online cover</span></div>` : '';
-  $('#form-imgs').innerHTML = items.map(it =>
-    `<div class="im"><img data-src="${esc(it.src)}" alt=""><button type="button" data-kind="${it.kind}" data-i="${it.i}" aria-label="Remove photo">×</button>${it.kind === 'pending' ? '<span class="lbl">not saved yet</span>' : ''}</div>`
+  // The first photo is the cover: it is shown in the book list and first in the gallery.
+  const cover = F.cover_url ? `<div class="im${F.photos.length ? '' : ' is-cover'}"><img src="${esc(F.cover_url)}" alt=""><button type="button" class="rm" data-rm="online" aria-label="Remove online cover">×</button><span class="lbl">${F.photos.length ? 'online cover (unused)' : '★ Cover (online)'}</span></div>` : '';
+  $('#imgs-hint').textContent = F.photos.length > 1 ? 'The cover photo is shown in your book list. Tap “Make cover” on another photo to change it.' : '';
+  $('#form-imgs').innerHTML = F.photos.map((p, i) =>
+    `<div class="im${i === 0 ? ' is-cover' : ''}"><img data-src="${esc(p.path || p.url)}" alt="">
+      <button type="button" class="rm" data-rm="${i}" aria-label="Remove photo">×</button>
+      ${p.pending ? '<span class="new">new</span>' : ''}
+      ${i === 0 ? '<span class="lbl">★ Cover</span>' : `<button type="button" class="mk" data-mk="${i}">Make cover</button>`}
+    </div>`
   ).join('') + cover +
     `<button type="button" class="add" id="add-cam"><span>📷</span>Take photo</button>
      <button type="button" class="add" id="add-file"><span>＋</span>Choose photos</button>`;
@@ -819,11 +828,16 @@ function renderFormImages() {
     const s = im.dataset.src;
     (s.startsWith('blob:') ? Promise.resolve(s) : thumbURL(s)).then(u => im.src = u).catch(() => {});
   });
-  $$('#form-imgs .im button').forEach(btn => btn.onclick = () => {
-    const k = btn.dataset.kind, i = +btn.dataset.i;
-    if (k === 'cover') F.cover_url = '';
-    else if (k === 'saved') F.removed.push(...F.images.splice(i, 1));
-    else F.pending.splice(i, 1);
+  $$('#form-imgs [data-rm]').forEach(btn => btn.onclick = () => {
+    if (btn.dataset.rm === 'online') F.cover_url = '';
+    else {
+      const [p] = F.photos.splice(+btn.dataset.rm, 1);
+      if (p.path) F.removed.push(p.path);
+    }
+    renderFormImages();
+  });
+  $$('#form-imgs [data-mk]').forEach(btn => btn.onclick = () => {
+    F.photos.unshift(...F.photos.splice(+btn.dataset.mk, 1));
     renderFormImages();
   });
   $('#add-cam').onclick = () => $('#file-cam').click();
@@ -837,7 +851,7 @@ async function addFiles(files) {
     try {
       const full = await shrink(file, 1800, 0.85);
       const thumb = await shrink(file, 320, 0.75);
-      state.form.pending.push({ full, thumb, url: URL.createObjectURL(thumb) });
+      state.form.photos.push({ pending: { full, thumb }, url: URL.createObjectURL(thumb) });
     } catch (e) { toast(e.message, { error: true }); }
   }
   $('#edit-status').textContent = '';
@@ -873,12 +887,14 @@ $('#edit-save').onclick = async () => {
   const btn = $('#edit-save'); btn.disabled = true;
   const status = $('#edit-status');
   try {
-    while (F.pending.length) {
-      status.textContent = `Uploading photo (${F.pending.length} left)…`;
-      F.images.push(await storeImage(b.id, F.pending[0], b.title));
-      F.pending.shift();
+    // Upload new photos in place, so the order (and the chosen cover) is kept.
+    for (let i = 0; i < F.photos.length; i++) {
+      const p = F.photos[i];
+      if (!p.pending) continue;
+      status.textContent = `Uploading photo (${F.photos.filter(x => x.pending).length} left)…`;
+      F.photos[i] = { path: await storeImage(b.id, p.pending, b.title) };
     }
-    if (F.images.length) b.images = [...F.images];
+    if (F.photos.length) b.images = F.photos.map(p => p.path);
     status.textContent = 'Saving…';
     await commit(upsert(b), `${F.isNew ? 'Add' : 'Update'} "${short(b.title)}"`);
     for (const p of F.removed) await deleteImage(p);
@@ -950,7 +966,7 @@ async function lookupISBN() {
   let filled = 0;
   for (const [k, v] of Object.entries(info)) {
     if (!v) continue;
-    if (k === 'cover_url') { if (!state.form.cover_url && !state.form.images.length) { state.form.cover_url = v; filled++; } continue; }
+    if (k === 'cover_url') { if (!state.form.cover_url && !state.form.photos.length) { state.form.cover_url = v; filled++; } continue; }
     const el = $(`#f_${k}`);
     if (el && !el.value.trim()) { el.value = v; filled++; el.closest('details').open = true; }
   }
@@ -1120,7 +1136,7 @@ $('#clear-cache').onclick = async () => {
 function showDlg(sel) { const d = $(sel); if (!d.open) d.showModal(); }
 function closeDlg(sel, force) {
   const d = $(sel);
-  if (!force && sel === '#dlg-edit' && state.form && (state.form.pending.length) && !confirm('Discard the photos you added?')) return;
+  if (!force && sel === '#dlg-edit' && state.form && state.form.photos.some(p => p.pending) && !confirm('Discard the photos you added?')) return;
   if (d.open) d.close();
 }
 document.addEventListener('click', e => {
