@@ -748,18 +748,24 @@ function haystack(b) {
     ...C.chips.filter(ch => b[ch.k]).map(ch => ch.full + ' ' + ch.label)].join(' '));
 }
 
-function filtered() {
+// Tests an item against the search box, toggles and filter menus. Pass a menu's field as
+// `except` to ignore that menu: this gives the choices that menu should offer.
+function matcher(except) {
   const terms = norm($('#q').value).split(/\s+/).filter(Boolean);
   const qIsbn = cleanISBN($('#q').value);
-  const sel = activeFilters(), chips = activeChips();
-  const out = items().filter(b => {
+  const sel = activeFilters().filter(([k]) => k !== except), chips = activeChips();
+  return b => {
     for (const [k, v] of sel) if ((b[k] || '') !== v) return false;
     for (const k of chips) if (!b[k]) return false;
     if (!terms.length) return true;
     if (C.isbn && qIsbn.length >= 10 && cleanISBN(b.isbn) === qIsbn) return true;
     const h = haystack(b);
     return terms.every(t => h.includes(t));
-  });
+  };
+}
+
+function filtered() {
+  const out = items().filter(matcher());
   const sort = $('#f-sort').value;
   // Items missing the sort field go last; ties fall back to creator, then title.
   const missingLast = (x, y) => (x == null) - (y == null);
@@ -788,10 +794,13 @@ function render() {
   const value = valued.reduce((s, b) => s + b.approx_value, 0);
   $('#stats').innerHTML = st.db ? `<b>${list.length}</b> ${list.length === 1 ? C.one : C.many}` + (valued.length ? ` · <b>${money(value)}</b> est. value` : '') : '&nbsp;';
 
-  // filter menus: options from the data, keeping the current choice
-  for (const s of $$('#filters select')) {
+  // Filter menus: each offers only the values that fit the search and the other filters.
+  // The current choice always stays listed, unless no item has that value any more.
+  const menus = $$('#filters select');
+  for (const s of menus) if (s.value && !list.some(b => b[s.dataset.filter] === s.value)) s.value = '';
+  for (const s of menus) {
     const k = s.dataset.filter, cur = s.value;
-    const vals = [...new Set(list.map(b => b[k]).filter(Boolean))].sort((a, b) => norm(a).localeCompare(norm(b)));
+    const vals = [...new Set([cur, ...list.filter(matcher(k)).map(b => b[k])].filter(Boolean))].sort((a, b) => norm(a).localeCompare(norm(b)));
     s.innerHTML = `<option value="">${esc(C.filters.find(f => f.k === k).all)}</option>` + vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
   }
   const nf = activeFilters().length;
