@@ -65,7 +65,10 @@ button { cursor: pointer; }
 .chip.signed[aria-pressed="true"] { background: #f3e2df; color: #8a2f28; border-color: #d9b3ad; }
 .chip.first[aria-pressed="true"] { background: #f5ead0; color: #7a5a14; border-color: #e2cc93; }
 #controls select { padding: 9px 10px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--surface2); font-size: 14px; max-width: 46vw; }
-#count { font-size: .8rem; color: var(--muted); padding: 10px 20px 0; }
+#count-row { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 20px 0; }
+#count { font-size: .8rem; color: var(--muted); }
+#f-clear { border: 1px solid var(--line2); background: var(--surface); color: var(--green); border-radius: 16px; padding: 6px 12px; font-size: .8rem; font-weight: 600; }
+#f-clear[hidden] { display: none; }
 
 /* list */
 #list { padding: 8px 12px 120px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 8px; max-width: 1400px; margin: 0 auto; }
@@ -123,7 +126,7 @@ dialog::backdrop { background: rgba(25,20,10,.5); }
   #top { padding-left: 14px; padding-right: 14px; }
   #controls { padding: 8px 12px; }
   #list { padding: 6px 8px 110px; grid-template-columns: minmax(0, 1fr); }
-  #count { padding: 8px 14px 0; }
+  #count-row { padding: 6px 14px 0; }
   #sync { display: none; }
   #switch { order: 3; width: 100%; margin-left: 0; }
   #switch button { flex: 1; }
@@ -247,7 +250,7 @@ dl.kv dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   <select id="f-sort" aria-label="Sort"></select>
   <div class="chips" id="chips" role="group" aria-label="Show only"></div>
 </div>
-<div id="count"></div>
+<div id="count-row"><span id="count"></span><button type="button" id="f-clear" hidden>× Clear filters</button></div>
 <main id="list"></main>
 
 <button id="fab" aria-label="Add a book"><span>+</span> Add book</button>
@@ -733,6 +736,12 @@ function renderControls() {
 }
 const activeFilters = () => $$('#filters select').filter(s => s.value).map(s => [s.dataset.filter, s.value]);
 const activeChips = () => $$('#chips .chip[aria-pressed="true"]').map(b => b.dataset.chip);
+// Resets every menu and toggle. The search text and sort order are left alone.
+function clearFilters() {
+  $$('#filters select').forEach(s => s.value = '');
+  $$('#chips .chip').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  render();
+}
 
 function haystack(b) {
   return norm([...C.fields.filter(f => f.type !== 'check').map(f => b[f.k]), C.isbn ? cleanISBN(b.isbn) : '',
@@ -788,6 +797,7 @@ function render() {
   const nf = activeFilters().length;
   $('#f-toggle').textContent = nf ? `Filters (${nf})` : 'Filters';
   $('#f-toggle').classList.toggle('on', nf > 0);
+  $('#f-clear').hidden = !(nf || activeChips().length);
 
   const rows = filtered();
   const q = $('#q').value.trim();
@@ -806,6 +816,7 @@ function render() {
     const on = [...activeChips().map(k => C.chips.find(ch => ch.k === k).label), ...activeFilters().map(([, v]) => v)];
     const why = q ? `Nothing matches “${esc(q)}”` : `No ${esc(C.many)} match these filters`;
     listEl.innerHTML = `<div class="empty">${why}${on.length ? ` with <b>${esc(on.join(' + '))}</b>` : ''}.` +
+      (on.length ? `<br><button class="btn ghost" onclick="clearFilters()">Clear filters</button>` : '') +
       (isbn.length >= 10 ? `<br>That ISBN is not in your collection.<br><button class="btn" onclick="addFromISBN('${isbn}')">Add it</button>` : '') + `</div>`;
     return;
   }
@@ -1407,6 +1418,7 @@ $('#q').addEventListener('input', syncClear);
 $('#q').addEventListener('input', debounce(render, 120));
 $('#q').addEventListener('keydown', e => { if (e.key === 'Escape' && $('#q').value) { e.preventDefault(); clearSearch(); } });
 $('#q-clear').onclick = clearSearch;
+$('#f-clear').onclick = clearFilters;
 $('#f-toggle').onclick = () => $('#controls').classList.toggle('show-filters');
 $('#f-sort').onchange = () => { localStorage.setItem(C.sortKey, $('#f-sort').value); render(); };
 $('#fab').onclick = () => openEdit();
